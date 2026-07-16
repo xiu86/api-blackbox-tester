@@ -10,11 +10,11 @@
 - `MINOR`：新增能力、输出章节或兼容性的流程变化。
 - `PATCH`：文字修正、问题修复、元数据修正或文档更新。
 
-当前版本记录在 `.codex-plugin/plugin.json`。
+当前版本同时记录在 `.codex-plugin/plugin.json` 和 `.claude-plugin/plugin.json`，两个清单必须保持一致。
 
 ## 发布检查清单
 
-1. 更新 `.codex-plugin/plugin.json` 中的版本号。
+1. 更新 `.codex-plugin/plugin.json` 和 `.claude-plugin/plugin.json` 中的版本号，并确认两者一致。
 2. 更新 `CHANGELOG.md`。
 3. 检查所有变更过的 `SKILL.md` front matter 是否准确。
 4. 检查所有变更过的 `agents/openai.yaml` 中的提示词和依赖声明是否一致。
@@ -31,7 +31,7 @@
    - `tests/【需求】_YYYYMMDD/执行记录.md`
    - `tests/【需求】_YYYYMMDD/测试报告.md`
 7. 确认 README 和 docs 已描述新的行为。
-8. 按目标 Codex 插件分发方式打包或发布。
+8. 分别验证 Codex 和 Claude Code 插件清单，再按目标平台的插件分发方式打包或发布。
 
 ## 手工验证场景
 

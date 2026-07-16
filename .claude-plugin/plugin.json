@@ -1,0 +1,18 @@
+{
+  "name": "api-blackbox-tester",
+  "version": "0.8.0",
+  "description": "接口黑盒测试全流程编排插件：编码前方案、多角色评审、编码后执行、最终报告四阶段 Skill；支持结构化路由影响分析、变更代码影响接口清单、风险驱动用例、证据包、覆盖可信度、证据可信度、自动门禁校验和非通过闭环。",
+  "author": {
+    "name": "xiu86",
+    "url": "https://github.com/xiu86"
+  },
+  "homepage": "https://github.com/xiu86/api-blackbox-tester",
+  "repository": "https://github.com/xiu86/api-blackbox-tester",
+  "license": "MIT",
+  "keywords": [
+    "接口测试",
+    "黑盒测试",
+    "兼容性验证",
+    "db-mcp"
+  ]
+}

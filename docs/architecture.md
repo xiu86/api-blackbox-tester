@@ -1,6 +1,11 @@
 # 架构说明
 
-`api-blackbox-tester` 是一个由多个独立 Skill 组成的 Codex 插件。各 Skill 按测试生命周期拆分，使测试方案、测试用例评审、执行验证和最终报告可以独立审查、重复执行，并保持清晰的证据链。
+`api-blackbox-tester` 是一个由多个独立 Skill 组成的插件，可同时在 Codex 和 Claude Code 中使用。各 Skill 按测试生命周期拆分，使测试方案、测试用例评审、执行验证和最终报告可以独立审查、重复执行，并保持清晰的证据链。
+
+Skill 主体（`skills/*/SKILL.md`）、references 模板和 `scripts/` 门禁脚本在两个平台完全复用；平台差异只体现在插件清单和 MCP 声明层：
+
+- **Codex**：`.codex-plugin/plugin.json` 提供插件元数据，各 Skill 的 `agents/openai.yaml` 提供默认提示词和 `db-mcp` 依赖声明。
+- **Claude Code**：`.claude-plugin/plugin.json` 提供插件元数据，根目录 `.mcp.json` 声明 `db-mcp` MCP Server，`commands/` 提供斜杠命令。Claude Code 只读取 `SKILL.md`，不解析 Skill 子目录下的 `agents/openai.yaml`，因此两套清单互不干扰。
 
 ## 组件关系
 

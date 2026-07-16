@@ -1,6 +1,23 @@
 # 使用指南
 
-本文说明如何在接口开发和验证过程中使用 `api-blackbox-tester` 插件。
+本文说明如何在接口开发和验证过程中使用 `api-blackbox-tester` 插件。插件同时支持 Codex 和 Claude Code 两个平台，Skill 主体、references 模板和门禁脚本完全通用。
+
+## 平台调用方式
+
+两个平台共用同一套 Skill 与门禁脚本，只是触发语法不同：
+
+| 平台 | 触发方式 |
+| --- | --- |
+| Codex | 在会话中用 `$api-blackbox-tester`、`$api-blackbox-test-planner` 等显式调用，或由 Codex 依据 Skill description 自动选择。 |
+| Claude Code | 用斜杠命令 `/blackbox`、`/blackbox-plan`、`/blackbox-review`、`/blackbox-exec`、`/blackbox-report`，或直接描述需求由 Claude Code 依据 Skill description 自动触发。 |
+
+下文示例以 Codex 的 `$skill` 语法书写；在 Claude Code 中把 `$api-blackbox-tester` 换成 `/blackbox`、`$api-blackbox-test-planner` 换成 `/blackbox-plan`，其余阶段以此类推，行为一致。
+
+### Claude Code 安装
+
+1. 把本仓库作为插件加载到 Claude Code（插件清单为 `.claude-plugin/plugin.json`，Skill、commands 会被自动发现）。
+2. 需要数据库准备或校验时，先启动 db-mcp 的 HTTP 服务。仓库根目录已提供 `.mcp.json`，默认连接 `http://127.0.0.1:8080/mcp`；地址不同时可修改其中的 `url`，或运行 `claude mcp add --transport http db-mcp <实际 MCP URL>` 手动注册。
+3. 门禁脚本调用方式不变：`python3 scripts/validate_all.py <tests/需求目录>`。
 
 ## 选择 Skill
 
@@ -9,6 +26,8 @@
 ```text
 使用 $api-blackbox-tester 编排接口黑盒测试的方案、评审、执行和报告。
 ```
+
+Claude Code 用户可用 `/blackbox` 达到相同效果。
 
 如果已经明确需要某个阶段，可以直接使用对应 Skill：
 

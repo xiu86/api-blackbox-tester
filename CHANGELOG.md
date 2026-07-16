@@ -4,6 +4,20 @@
 
 本项目遵循语义化版本。
 
+## [0.8.0] - 2026-07-16
+
+### 新增
+
+- 新增 Claude Code 平台支持，与 Codex 双平台并列，共用同一套 Skill、references 模板和门禁脚本。
+- 新增 `.claude-plugin/plugin.json` 插件清单，供 Claude Code 自动发现 `skills/` 和 `commands/`。
+- 新增根目录 `.mcp.json`，以 HTTP 传输声明 db-mcp，默认连接 `http://127.0.0.1:8080/mcp`。
+- 新增 `commands/` 斜杠命令（`/blackbox`、`/blackbox-plan`、`/blackbox-review`、`/blackbox-exec`、`/blackbox-report`），为 Claude Code 用户提供与 Codex `$skill` 对应的显式触发入口。
+
+### 变更
+
+- README、使用指南和架构说明由「Codex 插件」调整为「Codex / Claude Code 双平台插件」，补充 Claude Code 安装、调用和 db-mcp 注册说明。
+- 保留 `.codex-plugin/plugin.json` 的既有结构和各 Skill 的 `agents/openai.yaml`，Codex 使用方式零变化。
+
 ## [0.7.0] - 2026-06-17
 
 ### 新增
