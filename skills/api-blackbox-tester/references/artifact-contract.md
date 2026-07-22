@@ -1,5 +1,43 @@
 # 测试 Artifact 契约
 
+## 机器事实源
+
+Markdown 不再是发布门禁的唯一事实源。同一测试目录必须包含：
+
+- `代码影响分析.json`：`analysis_baseline`、八类 `discovery_planes`、`impact_candidates`、Change Atom、影响节点、传播边、`frontier_closure`、`reconciliation`、R0-R4、三个范围值和未解决影响。
+- `测试策略.json`：T0-T4、硬触发器、覆盖义务、约束驱动的风险交互组、候选/选中/排除用例、覆盖证明和停止条件。
+- `执行证据.json`：用例结果、请求、断言、DB 校验、义务结果、`interaction_results`、`efficiency_metrics`、扩圈事件、测试活动状态和发布决定。
+
+三个 JSON 必须使用相同 `scope_version`。Markdown 是这些事实的可读视图；任何冲突都必须失败。
+
+## 防漏测与防过测
+
+- 变更基线必须完整映射 Change Atom；八类发现平面必须完成或有证据地不适用，不得仍为 blocked。
+- 候选影响必须全部处置为 required、excluded 或 unresolved；关键候选具备双来源证据，排除项有依据，未解决项保留在门禁中。
+- 每个节点的适用传播前沿必须登记并闭合；关键前沿不得 unresolved。
+- 独立二次发现候选与主分析候选完成对账，`unmerged_candidate_ids` 必须为空。
+- `required_test_ring = max(confirmed_max_ring, mandatory_search_ring)`，并与测试策略最大圈层一致。
+- 每个语义 Change Atom 必须有影响传播边。
+- 标记为无运行时语义变化的 Change Atom 必须有可验证证据；改动事实中的硬触发器必须进入测试策略。
+- 每个必测影响节点必须映射必测覆盖义务。
+- 每个必测义务必须被选中用例覆盖并执行。
+- 每个选中用例必须有独有覆盖；没有时必须写高风险冗余理由。
+- 每个未选候选用例必须有排除记录，且不得进入执行结果；重复 fingerprint 和 full-cartesian 必须有明确风险依据。
+- 每个通过的覆盖义务必须由声明覆盖该义务、已选中且执行通过的用例支撑。
+- 运行时新影响必须扩圈并递增 `scope_version`。
+
+候选影响不等于必测节点，必测节点不等于测试用例。前四项保证候选发现的有界完整性；候选处置、覆盖义务和最小充分用例选择负责控制测试规模。不得把所有候选直接转成用例，也不得在候选发现阶段为节约成本提前删项。
+
+### 约束组合覆盖
+
+- 禁止接口级全局 pairwise；组合策略只属于有风险依据的约束驱动的风险交互组。
+- `forbidden`/`requires` 约束、交互组、必测有效交互、决策规则、排除项和 `coverage_proof` 必须引用有效且可复算。
+- 必测有效交互覆盖率和必测决策规则覆盖率必须为 100%；不可达组合只有具备约束、理由和证据引用时才可移出分母。
+- 每个通过的交互或决策规则必须由 `interaction_results` 中选中且通过的用例支撑。
+- `efficiency_metrics` 必须与候选、选中、执行、请求、DB 操作和扩圈事实一致，发布通过时无价值选中用例为 0。
+
+独立仓库质量基准以 `mutation_score`、`false_reject_rate`、`critical_escape_rate` 度量门禁检出、误杀和关键逃逸，不写入单次需求的覆盖分母。内置合成样本只验证已声明变异算子的门禁行为，不能替代真实项目验证。
+
 本契约用于约束 `测试方案.md`、`测试用例评审.md`、`执行记录.md` 和 `测试报告.md` 的可追踪关系。reporter 生成最终结论前，必须优先使用仓库根目录的 `scripts/validate_all.py` 检查本契约；`skills/api-blackbox-tester/scripts/validate_test_artifacts.py` 和 `skills/api-blackbox-tester/scripts/check_report_gate.py` 仅作为兼容入口保留。
 
 如果报告结论不是 `通过`，必须进入非通过闭环；报告需要给出根因分析、解决建议、责任阶段、复验范围和下一次 executor 复验输入。

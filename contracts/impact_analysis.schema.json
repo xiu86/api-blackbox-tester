@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "impact_analysis.schema.json",
+  "title": "可闭合代码影响分析事实源",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "ring": {"enum": ["R0", "R1", "R2", "R3", "R4"]},
+    "confidence": {"enum": ["high", "medium", "low"]},
+    "edgeType": {
+      "enum": ["CALLS", "EXPOSES_ROUTE", "READS", "WRITES", "PUBLISHES", "CONSUMES", "SERIALIZES", "AUTHORIZES", "CACHES", "CONFIGURES", "CLIENT_DEPENDS", "SCHEDULES"]
+    },
+    "evidenceRefs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 3}
+    }
+  },
+  "required": [
+    "schema_version",
+    "scope_version",
+    "analysis_commit",
+    "analysis_baseline",
+    "discovery_planes",
+    "impact_candidates",
+    "change_atoms",
+    "impact_nodes",
+    "impact_edges",
+    "frontier_closure",
+    "reconciliation",
+    "blast_radius"
+  ],
+  "properties": {
+    "schema_version": {"const": 2},
+    "scope_version": {"type": "integer", "minimum": 1},
+    "analysis_commit": {"type": "string", "minLength": 1},
+    "analysis_sources": {"type": "array", "items": {"type": "string"}},
+    "direct_routes": {"type": "array", "items": {"type": "object"}},
+    "indirect_routes": {"type": "array", "items": {"type": "object"}},
+    "similar_routes": {"type": "array", "items": {"type": "object"}},
+    "analysis_baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base_commit", "head_commit", "diff_fingerprint", "changed_paths", "changed_symbols", "change_atom_ids", "evidence_ref"],
+      "properties": {
+        "base_commit": {"type": "string", "minLength": 1},
+        "head_commit": {"type": "string", "minLength": 1},
+        "diff_fingerprint": {"type": "string", "minLength": 1},
+        "changed_paths": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "changed_symbols": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "change_atom_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "evidence_ref": {"type": "string", "minLength": 3}
+      }
+    },
+    "discovery_planes": {
+      "type": "array",
+      "minItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "status", "candidate_ids", "evidence_refs", "reason"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "type": {"enum": ["entrypoint", "call_graph", "data", "state", "infrastructure", "async", "consumer_contract", "runtime_history"]},
+          "status": {"enum": ["completed", "not_applicable", "blocked"]},
+          "candidate_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+          "evidence_refs": {"$ref": "#/$defs/evidenceRefs"},
+          "reason": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "impact_candidates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "target", "discovered_by", "path_edge_ids", "disposition", "ring", "critical", "confidence", "observable_effects", "reason", "evidence_refs"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "target": {"type": "string", "minLength": 1},
+          "discovered_by": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "path_edge_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+          "disposition": {"enum": ["required", "excluded", "unresolved"]},
+          "impact_node_id": {"type": "string", "minLength": 1},
+          "exclusion_reason": {"type": "string", "minLength": 1},
+          "ring": {"$ref": "#/$defs/ring"},
+          "critical": {"type": "boolean"},
+          "confidence": {"$ref": "#/$defs/confidence"},
+          "observable_effects": {"type": "array", "items": {"type": "string", "minLength": 1}},
+          "reason": {"type": "string", "minLength": 1},
+          "evidence_refs": {"$ref": "#/$defs/evidenceRefs"}
+        }
+      }
+    },
+    "change_atoms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "path", "direction", "semantic_change", "risk_flags"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "path": {"type": "string", "minLength": 1},
+          "symbol": {"type": "string"},
+          "direction": {"enum": ["api_contract", "business_rule", "state_machine", "data", "authorization", "shared_component", "async", "configuration", "observability"]},
+          "semantic_change": {"type": "boolean"},
+          "no_runtime_impact_evidence_ref": {"type": "string"},
+          "risk_flags": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "impact_nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "candidate_id", "type", "target", "ring", "ring_rule", "required", "critical", "confidence", "observable_effects", "applicable_edge_types", "reason"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "candidate_id": {"type": "string", "minLength": 1},
+          "type": {"type": "string", "minLength": 1},
+          "target": {"type": "string", "minLength": 1},
+          "ring": {"$ref": "#/$defs/ring"},
+          "ring_rule": {"type": "string", "minLength": 1},
+          "required": {"type": "boolean"},
+          "critical": {"type": "boolean"},
+          "confidence": {"$ref": "#/$defs/confidence"},
+          "observable_effects": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "applicable_edge_types": {"type": "array", "items": {"$ref": "#/$defs/edgeType"}},
+          "reason": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "impact_edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "source", "target", "type", "boundary_ring", "active", "evidence_ref"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "source": {"type": "string", "minLength": 1},
+          "target": {"type": "string", "minLength": 1},
+          "type": {"$ref": "#/$defs/edgeType"},
+          "boundary_ring": {"$ref": "#/$defs/ring"},
+          "active": {"type": "boolean"},
+          "evidence_ref": {"type": "string", "minLength": 3}
+        }
+      }
+    },
+    "frontier_closure": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "source", "edge_type", "status", "critical", "target_candidate_ids", "evidence_refs", "reason"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "source": {"type": "string", "minLength": 1},
+          "edge_type": {"$ref": "#/$defs/edgeType"},
+          "status": {"enum": ["expanded", "closed", "excluded", "unresolved"]},
+          "critical": {"type": "boolean"},
+          "target_candidate_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+          "evidence_refs": {"$ref": "#/$defs/evidenceRefs"},
+          "reason": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "reconciliation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "primary_candidate_ids", "secondary_candidate_ids", "unmerged_candidate_ids", "unresolved_candidate_ids", "evidence_refs"],
+      "properties": {
+        "status": {"enum": ["completed", "blocked"]},
+        "primary_candidate_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "secondary_candidate_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "unmerged_candidate_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "unresolved_candidate_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "evidence_refs": {"$ref": "#/$defs/evidenceRefs"}
+      }
+    },
+    "blast_radius": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["confirmed_max_ring", "mandatory_search_ring", "required_test_ring", "unresolved_impacts", "confidence"],
+      "properties": {
+        "confirmed_max_ring": {"$ref": "#/$defs/ring"},
+        "mandatory_search_ring": {"$ref": "#/$defs/ring"},
+        "required_test_ring": {"$ref": "#/$defs/ring"},
+        "unresolved_impacts": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "confidence": {"$ref": "#/$defs/confidence"}
+      }
+    }
+  }
+}

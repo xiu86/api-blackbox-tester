@@ -13,6 +13,68 @@ pass_gate:
     - "兼容性无旧行为证据却判定通过"
     - "多角色评审阻塞项未解决"
 
+risk_layered_gate:
+  required_machine_artifacts:
+    - "代码影响分析.json"
+    - "测试策略.json"
+    - "执行证据.json"
+  reject_if:
+    - "scope_version 不一致"
+    - "发现平面不完整或仍阻塞"
+    - "搜索前沿未闭合"
+    - "独立复核存在未合并候选"
+    - "最终测试圈层不可复算"
+    - "语义 Change Atom 没有影响传播边"
+    - "必测影响节点没有必测覆盖义务"
+    - "必测覆盖义务没有选中用例"
+    - "策略圈层小于爆炸范围或硬触发器下限"
+    - "选中用例无独有覆盖且无冗余理由"
+    - "重复 fingerprint 或排除用例缺少理由"
+    - "full-cartesian 无关键硬触发器或明确依据"
+    - "运行时新影响未自适应扩圈"
+    - "证据、统计、可信度或报告结论不一致"
+
+combination_coverage_gate:
+  reject_if:
+    - "接口级全局 pairwise"
+    - "factor/level/constraint/group 引用无效"
+    - "不可达交互缺少约束、理由或证据"
+    - "必测有效交互覆盖率 < 100%"
+    - "必测决策规则覆盖率 < 100%"
+    - "coverage_proof 与独立复算不一致"
+    - "交互或规则通过结果缺少选中且通过的支撑用例"
+
+efficiency_gate:
+  reject_if:
+    - "候选/选中/执行计数不可复算"
+    - "请求、DB 或扩圈计数与执行事实不一致"
+    - "发布通过且无价值选中用例 > 0"
+
+quality_benchmark_gate:
+  metrics:
+    - "mutation_score"
+    - "false_reject_rate"
+    - "critical_escape_rate"
+  release_requires:
+    - "mutation_score >= manifest.minimum_mutation_score"
+    - "false_reject_rate <= manifest.maximum_false_reject_rate"
+    - "critical_escape_rate <= manifest.maximum_critical_escape_rate"
+
+release_gate:
+  campaign_status:
+    - "completed_pass"
+    - "completed_fail"
+    - "completed_blocked"
+  release_decision:
+    - "pass"
+    - "reject"
+  pass_requires:
+    - "test_campaign_status = completed_pass"
+    - "必测覆盖义务全部通过"
+    - "执行达到策略最大圈层"
+    - "无未解决关键影响或运行时新影响"
+    - "证据完整且报告一致"
+
 lifecycle_gate:
   non_pass_required_sections:
     - "失败项"

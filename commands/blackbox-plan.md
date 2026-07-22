@@ -1,11 +1,7 @@
 ---
-description: 编码前输出接口黑盒测试方案（影响接口清单、业务场景、覆盖矩阵）
+description: 输出 Change Atom、影响圈层和最小充分测试方案
 ---
 
-使用 `api-blackbox-test-planner` Skill 为以下需求输出编码前接口黑盒测试方案。
+使用 `api-blackbox-test-planner` Skill 处理以下需求：$ARGUMENTS
 
-需求 / 代码变更 / 技术方案：$ARGUMENTS
-
-先基于需求分析、技术方案和本次代码变更，优先选择当前项目可用的结构化路由分析工具输出结构化路由影响分析；没有可用工具时退回代码 diff、路由定义、API 文档、代码搜索和 Agent 推理。随后把变更文件/符号映射到直接影响接口、间接受影响接口、逻辑类似接口、调用方/消费者/任务和编排链路，再输出测试范围、影响范围初判、风险驱动用例矩阵、业务场景拆解、断言计划、证据采集计划、场景 x 边界/异常覆盖矩阵、接口 x 字段语义等价类矩阵、跨接口一致性用例和测试数据计划。
-
-写入 `tests/【需求】_YYYYMMDD/测试方案.md`，并在回复中说明文件路径和方案摘要。
+固定 analysis_baseline，完成八类 discovery_planes、impact_candidates、传播路径和 frontier_closure，复算 confirmed_max_ring、mandatory_search_ring、required_test_ring 和 R0-R4，再选择 T0-T4 策略。候选影响不直接等同必测节点或测试用例；禁止接口级全局 pairwise，以覆盖义务和约束驱动的风险交互组选择最小充分用例集。写入 `测试方案.md`、`代码影响分析.json`、`测试策略.json`。

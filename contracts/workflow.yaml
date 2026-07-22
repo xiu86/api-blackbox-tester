@@ -1,6 +1,14 @@
 stages:
   planner:
     artifact: "测试方案.md"
+    machine_artifacts:
+      - "代码影响分析.json"
+      - "测试策略.json"
+    required_policy_facts:
+      - "约束驱动的风险交互组"
+      - "必测有效交互"
+      - "必测决策规则"
+      - "coverage_proof"
     next: reviewer
   reviewer:
     artifact: "测试用例评审.md"
@@ -8,6 +16,11 @@ stages:
     next: executor
   executor:
     artifact: "执行记录.md"
+    machine_artifacts:
+      - "执行证据.json"
+    required_execution_facts:
+      - "interaction_results"
+      - "efficiency_metrics"
     requires: reviewer
     next: reporter
   reporter:
@@ -27,6 +40,22 @@ report_conclusions:
   fail: "失败"
   partial: "部分通过"
   blocked: "阻塞"
+
+test_campaign_status:
+  pass: "completed_pass"
+  fail: "completed_fail"
+  blocked: "completed_blocked"
+
+release_decision:
+  pass: "pass"
+  reject: "reject"
+
+scope:
+  version_field: "scope_version"
+  increment_on:
+    - "影响范围变化"
+    - "运行时新影响"
+    - "自适应扩圈"
 
 fallbacks:
   missing_planner_scope: planner

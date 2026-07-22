@@ -1,11 +1,11 @@
 interface:
-  display_name: "接口黑盒测试助手"
-  short_description: "编排接口黑盒测试四阶段流程"
-  default_prompt: "使用 $api-blackbox-tester 编排接口黑盒测试的方案、评审、执行和报告；响应前读取最新测试 artifact 判定非通过闭环状态。planner 必须优先选择当前项目可用的结构化路由分析工具生成结构化路由影响分析，不限定具体工具；没有可用工具时，再用代码 diff、路由定义、API 文档、代码搜索、项目约定和 Agent 推理兜底。随后输出变更代码影响接口清单，把变更文件/符号映射到直接影响接口、间接受影响接口、逻辑类似接口、调用方/消费者/任务和编排链路，并生成风险驱动用例生成矩阵、断言计划和证据采集计划。reviewer 必须由资深测试工程师、资深产品经理、资深软件工程师、安全工程师、测试证据审计员做五角色多角色评审，核对关联接口是否纳入测试范围、矩阵、跨接口一致性用例或编排链路。executor 必须执行真实 HTTP/gRPC 请求，记录断言执行记录、证据包、DB/副作用证据和跨接口独立证据。reporter 前必须运行 scripts/validate_all.py 和兼容门禁，输出覆盖可信度、证据可信度、综合可信度；如果报告结论不是通过，自动进入开发修复、最小验证、自动编译/重启最多 3 次、接口复验和报告再评估，直到通过或明确阻塞，并将阶段文件保存到 tests/【需求】_YYYYMMDD/。"
+  display_name: "风险分层接口黑盒测试助手"
+  short_description: "编排最小充分且证据可验证的四阶段测试"
+  default_prompt: "使用 $api-blackbox-tester 编排 planner、reviewer、executor、reporter：以 analysis_baseline、八类发现平面、候选影响、搜索前沿闭合、独立二次发现、Change Atom、R0-R4、T0-T4 和可复算最终圈层建立有界完整性，以候选处置、覆盖义务和最小充分用例集防过测；禁止接口级全局 pairwise，使用约束驱动的风险交互组，要求必测有效交互覆盖率、必测决策规则覆盖率均为 100%；三个机器事实源保持同一 scope_version，以 interaction_results 和 efficiency_metrics 记录执行与效率，用 mutation_score、false_reject_rate、critical_escape_rate 验证门禁质量，运行时新影响触发 scope_version + 1；最终报告发现平面完成率、搜索前沿闭合率、候选影响处置率、测试活动状态和发布决定，不承诺未知影响绝对为零；保留结构化路由影响分析、变更代码影响接口清单、风险驱动用例生成矩阵、断言计划、多角色评审、测试证据审计员、证据包、覆盖可信度、证据可信度、综合可信度和非通过闭环。"
 dependencies:
   tools:
     - type: "mcp"
       value: "db-mcp"
-      description: "执行阶段用于准备接口测试数据，并在真实请求后验证数据库状态。"
+      description: "用于准备测试数据，并验证数据库状态。"
 policy:
   allow_implicit_invocation: true

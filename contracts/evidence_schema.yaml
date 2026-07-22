@@ -25,3 +25,34 @@ db_evidence_required_for:
   - "PUT"
   - "PATCH"
   - "DELETE"
+
+machine_fact_sources:
+  impact: "代码影响分析.json"
+  policy: "测试策略.json"
+  execution: "执行证据.json"
+  shared_key: "scope_version"
+
+execution_fact_requirements:
+  - "case_results"
+  - "requests"
+  - "assertions"
+  - "db_checks"
+  - "obligation_results"
+  - "interaction_results"
+  - "efficiency_metrics"
+  - "executed_max_ring"
+  - "new_runtime_impacts"
+  - "expansion_events"
+  - "test_campaign_status"
+  - "release_decision"
+  - "report_counts"
+  - "reliability"
+
+interaction_result_requirements:
+  - "必测有效交互由选中且通过的用例支撑"
+  - "必测决策规则由选中且通过的用例支撑"
+
+efficiency_metric_requirements:
+  - "候选/选中/执行计数可复算"
+  - "请求、DB、扩圈计数与事实一致"
+  - "发布通过时无价值选中用例为 0"

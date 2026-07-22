@@ -12,6 +12,18 @@
 
 当前版本同时记录在 `.codex-plugin/plugin.json` 和 `.claude-plugin/plugin.json`，两个清单必须保持一致。
 
+## v0.10 约束组合与质量发布门禁
+
+发布包必须同时包含 Change Atom 影响分析、R0-R4 圈层、T0-T4 策略、覆盖义务和最小充分选择规则。`代码影响分析.json`、`测试策略.json`、`执行证据.json` 通过 `scope_version` 绑定；测试活动状态与发布决定必须独立，失败或阻塞活动只能 `RELEASE_REJECT`。
+
+风险圈层必须提供有界完整性证明：`analysis_baseline` 完整映射变更，八类 `discovery_planes` 完成或有证据地不适用，`impact_candidates` 全部处置，`frontier_closure` 无关键未解决前沿，`reconciliation.unmerged_candidate_ids` 为空，且 `required_test_ring = max(confirmed_max_ring, mandatory_search_ring)` 可独立复算。任一条件失败都不得用总分、覆盖率或有条件通过绕过。
+
+组合覆盖必须使用约束驱动的风险交互组，禁止接口级全局 pairwise。发布通过时必测有效交互覆盖率和必测决策规则覆盖率都为 100%，排除项均有约束、理由与证据；`interaction_results` 必须由选中且通过的用例支撑，`efficiency_metrics` 必须与执行事实一致且无价值选中用例为 0。
+
+质量基准必须满足 manifest 阈值：`mutation_score` 不低于下限、`false_reject_rate` 不高于上限、`critical_escape_rate` 为 0。公开基准只证明内置合成样本和变异算子的门禁行为，不能据此宣称已经完成真实项目验证。
+
+既有结构化路由影响分析、变更代码影响接口清单、风险驱动用例生成矩阵、断言计划、多角色评审、测试证据审计员、证据包、覆盖可信度、证据可信度、综合可信度和非通过闭环能力必须继续通过同步校验。
+
 ## 发布检查清单
 
 1. 更新 `.codex-plugin/plugin.json` 和 `.claude-plugin/plugin.json` 中的版本号，并确认两者一致。
@@ -19,12 +31,12 @@
 3. 检查所有变更过的 `SKILL.md` front matter 是否准确。
 4. 检查所有变更过的 `agents/openai.yaml` 中的提示词和依赖声明是否一致。
 5. 验证四阶段交付物仍然可以衔接：
-   - planner 输出包含结构化路由影响分析、变更代码影响接口清单、风险驱动用例生成矩阵、断言计划、证据采集计划、业务场景 ID、场景覆盖单元 ID、用例 ID 和链路 ID。
-   - reviewer 沿用业务场景 ID、场景覆盖单元 ID、用例 ID 和链路 ID，并由资深测试工程师、资深产品经理、资深软件工程师、安全工程师、测试证据审计员输出多角色评审结论、退回项和执行关注项。
-   - executor 在 reviewer 通过或有条件通过后输出请求证据、断言执行记录、证据包、场景覆盖执行状态和数据库证据。
-   - reporter 输出能引用 planner 范围、业务场景、reviewer 结论和 executor 证据。
+   - planner 输出 `测试方案.md`、`代码影响分析.json` 和 `测试策略.json`，包含 Change Atom、八类发现平面、候选影响、搜索前沿闭合、R0-R4、T0-T4、三个范围值、硬触发器、覆盖义务和最小充分用例集。
+   - reviewer 同时执行覆盖完整性门禁与测试效率门禁，完成独立二次发现、候选对账、最终测试圈层复算和有效交互/决策规则复算，并由五角色输出多角色评审结论。
+   - executor 输出 `执行记录.md` 和 `执行证据.json`，记录当前 `scope_version` 的请求、断言、DB/副作用、义务结果、`interaction_results`、`efficiency_metrics`、计划影响图/实际观察结果对照和自适应扩圈。
+   - reporter 输出有界完整性指标、测试活动状态和发布决定，且能引用同一范围的规划与执行事实。
    - reporter 通过结论前执行自动门禁脚本，并输出覆盖可信度、证据可信度和综合可信度。
-   - reporter 非通过结论能进入非通过闭环，并输出根因分析、解决建议、责任阶段和复验范围。
+   - reporter 非通过结论输出根因分析、解决建议、责任阶段、复验范围和发布拒绝原因，开发修复由对应开发流程处理。
 6. 验证四个阶段都明确写入对应文件：
    - `tests/【需求】_YYYYMMDD/测试方案.md`
    - `tests/【需求】_YYYYMMDD/测试用例评审.md`
@@ -32,6 +44,8 @@
    - `tests/【需求】_YYYYMMDD/测试报告.md`
 7. 确认 README 和 docs 已描述新的行为。
 8. 分别验证 Codex 和 Claude Code 插件清单，再按目标平台的插件分发方式打包或发布。
+9. 运行 `python3 scripts/validate_docs_sync.py`，确认双平台版本、README 徽章、Claude commands、MCP HTTP 配置和风险分层术语一致。
+10. 运行 `python3 scripts/run_quality_benchmark.py benchmarks/manifest.json`，确认变异得分、误杀率和关键逃逸率达标。
 
 ## 手工验证场景
 

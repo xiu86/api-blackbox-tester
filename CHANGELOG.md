@@ -4,6 +4,43 @@
 
 本项目遵循语义化版本。
 
+## [0.10.0] - 2026-07-16
+
+### 新增
+
+- 新增约束驱动的风险交互组、factor/level、`forbidden`/`requires` 约束、必测有效交互、决策规则和可独立复算的覆盖证明。
+- 新增 OpenAPI/protobuf 结构导入器、确定性最小组合生成器、组合覆盖与执行效率校验器。
+- 新增 `interaction_results`、`efficiency_metrics` 和基于 `mutation_score`、`false_reject_rate`、`critical_escape_rate` 的独立质量基准。
+- 新增 PR/push 与夜间 CI 门禁。
+
+### 变更
+
+- 禁止接口级全局 pairwise，改为按风险证据建立交互组；只要求必测、有效、可达交互和决策规则 100% 覆盖。
+- `测试策略.json` 和 `执行证据.json` 的 `schema_version` 升级为 2，属于机器事实契约的不兼容升级。
+- Codex、Claude Code、README、commands、contracts、Skill 和 references 同步到 v0.10.0 口径。
+
+## [0.9.0] - 2026-07-16
+
+### 新增
+
+- 新增 `代码影响分析.json`、`测试策略.json`、`执行证据.json` 三个机器事实源，并以 `scope_version` 绑定同一测试范围。
+- 新增 Change Atom、影响传播边、R0-R4 爆炸圈层、T0-T4 测试策略和硬风险触发器。
+- 新增覆盖义务、最小充分用例集、重复 fingerprint/排除理由和 pairwise、decision-table、full-cartesian 组合策略门禁。
+- 新增运行时新影响的自适应扩圈，以及测试活动状态与发布决定的独立判定。
+- 新增影响策略、选择效率、执行证据完整性和自适应停止校验器。
+
+### 修复
+
+- 修复 HTTP/断言/DB 事实、证据锚点、报告统计或可信度被篡改后仍可能通过的问题。
+- 修复评审正文较早的“通过”遮蔽最终“阻塞”结论的问题。
+- 修复 Anti-Happy-Path 数量声明缺少真实计划用例支撑的问题。
+
+### 变更
+
+- reviewer 改为覆盖完整性门禁与测试效率门禁双判定，防止漏测与过度测试互相掩盖。
+- 失败或阻塞的测试活动可以完成取证，但发布决定必须拒绝；只有停止条件全部满足才允许发布通过。
+- Codex、Claude Code、README、commands、contracts、Skill 和 references 同步到 v0.9.0 口径。
+
 ## [0.8.0] - 2026-07-16
 
 ### 新增
@@ -77,7 +114,6 @@
 
 - tester 增加非通过结论强制闭环门禁，明确只有 `REPORT_PASS` 是完成态。
 - loop-state 增加 `WAIT_USER_INPUT` 暂停态，阻塞报告必须先尝试自动解除，不能直接收尾。
-- executor 增加阻塞前自动补救规则，要求在标记阻塞前搜索凭证、定位 DB、检查服务、构造测试数据或处理依赖。
 - reporter 增加阻塞解除计划，缺 token、DB 不匹配、服务未部署、数据缺失和依赖不可用都必须先自动尝试处理。
 - execution/report 模板增加自动补救、阻塞解除计划和 `WAIT_USER_INPUT` 记录字段。
 
@@ -137,7 +173,7 @@
 
 ### 新增
 
-- 新增项目文档：README、使用指南、架构说明、发布流程、贡献指南、行为准则、安全策略和许可证。
+- 新增项目文档：README、使用指南、架构说明、发布流程、贡献指南、行为准则和许可证。
 
 ### 既有能力
 

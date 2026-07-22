@@ -13,10 +13,12 @@ description: 编码前接口黑盒测试方案 Skill。当用户需要在开发�
 
 ## 文件输出
 
-本阶段必须将完整测试方案写入 Markdown 文件。默认路径为：
+本阶段必须同时写入人类视图和机器事实源：
 
 ```text
 tests/【需求】_YYYYMMDD/测试方案.md
+tests/【需求】_YYYYMMDD/代码影响分析.json
+tests/【需求】_YYYYMMDD/测试策略.json
 ```
 
 规则：
@@ -26,6 +28,35 @@ tests/【需求】_YYYYMMDD/测试方案.md
 - 文件名中的 `/`、空格、冒号、引号等不适合作为路径的字符应替换为 `_`。
 - 写入文件后，在回复中说明文件路径和方案摘要。
 - 无法写入文件时，必须标记为阻塞并说明原因，不得只在对话中输出完整方案后视为完成。
+
+## 风险圈层与最小充分策略
+
+先把每个改动拆成 Change Atom（文件/符号/配置/Schema + 改动方向 + 语义变化 + 风险标记），再通过 `CALLS`、`EXPOSES_ROUTE`、`READS`、`WRITES`、`PUBLISHES`、`CONSUMES`、`SERIALIZES`、`AUTHORIZES`、`CACHES`、`CONFIGURES`、`CLIENT_DEPENDS`、`SCHEDULES` 传播边形成影响图。
+
+影响节点必须按可观察行为落入 R0-R4：R0 为 Change Atom，R1 为直接接口/任务/消费者，R2 为共享规则/DB/缓存/消息/类似接口，R3 为业务旅程/状态机/异步/客户端，R4 为跨服务/第三方/全局配置/多租户多区域和回滚面。圈层不是简单调用跳数。
+
+圈层判定必须满足有界完整性契约，不能由分析者直接填写一个“最大圈层”：
+
+1. 固定 `analysis_baseline`：记录 base/head commit、diff fingerprint、全部 changed path/symbol、Change Atom 映射和证据引用。基线内每个变更路径必须进入 Change Atom；范围变化必须重新生成基线。
+2. 完成八类 `discovery_planes`：入口面、调用图面、数据面、状态面、基础设施面、异步面、消费方契约面、运行历史面分别标记 `completed`、有证据的 `not_applicable` 或 `blocked`。任何平面缺失或仍阻塞都不能声称范围闭合。
+3. 先形成 `impact_candidates` 候选全集，再逐个处置为 `required`、`excluded` 或 `unresolved`。required 必须有传播路径、可观察影响和影响节点；excluded 必须有排除依据；unresolved 必须保留在爆炸范围与门禁中。关键候选至少需要两个独立发现来源。
+4. 传播路径每条边都记录 `boundary_ring` 与 `active`，节点圈层取从 Change Atom 到该节点的有效路径中最高语义边界。圈层由可观察影响跨越的系统边界推导，不按目录层级、调用跳数或主观风险直接指定。
+5. 对每个影响节点声明仍适用的传播边类型，并在 `frontier_closure` 中逐一记录 `expanded`、`closed`、有证据的 `excluded` 或 `unresolved`。关键搜索前沿不得 unresolved；没有候选不等于已闭合，必须有搜索证据与停止理由。
+6. 由另一分析视角完成独立候选发现并写入 `reconciliation`，合并主分析、二次分析和未解决候选；存在未合并候选时不得进入策略选择。
+
+爆炸范围必须拆成三个可复算结论：`confirmed_max_ring` 是 required 候选实际到达的最高圈层；`mandatory_search_ring` 是硬触发器要求至少搜索到的圈层；`required_test_ring = max(confirmed_max_ring, mandatory_search_ring)`，并与 `测试策略.json.max_ring` 一致。搜索到某圈不代表圈内所有候选都要执行测试。
+
+必须坚持：**候选影响 ≠ 必测节点 ≠ 测试用例**。候选影响先依据可达性、证据和可观察性处置；只有 required 候选映射为必测节点；必测节点再转成覆盖义务；最后用最小充分用例覆盖义务。不得为防漏测把所有候选直接转成用例，也不得为防过测在候选发现阶段提前删掉低置信度或外圈影响。
+
+根据爆炸范围和风险选择 T0-T4，默认最大圈层分别为 R0-R4。以下硬触发器至少为 T3：`auth`、`tenant_isolation`、`money_asset`、`public_contract`、`shared_global`、`async_consistency`、`irreversible_write`、`low_confidence_high_fanout`；`schema_migration`、`global_permission`、`breaking_public_contract` 至少为 T4，不允许因预算或时间降级。
+
+每个必测影响节点都必须生成可验证的覆盖义务，例如契约、权限、状态、数据一致性、兼容性、安全、异步、性能或回滚事实。先生成候选用例，再选择最小充分用例集：每个选中用例必须覆盖至少一个其他选中用例不能覆盖的必测义务；没有独有覆盖时必须写明独立 Oracle、接口包装层、数据源或高风险冗余理由。排除用例必须记录原因。
+
+组合策略属于约束驱动的风险交互组，禁止接口级全局 pairwise。只有存在共享规则、状态、权限、数据、副作用、历史缺陷或本次影响证据的 factor 才能进入同一组；组内按 T0-T4 选择 `one-wise`、`pairwise`、`three-wise`、`decision-table` 或受限 `full-cartesian`。单字段非法默认使用单故障用例，其他字段保持标准有效值。
+
+必须显式记录 factor/level、`forbidden`/`requires` 约束、交互组、必测有效交互、决策规则、排除项、候选用例的 `factor_levels`/`interaction_ids`/`decision_rule_ids` 和 `coverage_proof`。必测有效交互覆盖率与必测决策规则覆盖率都必须为 100%；不可达目标只有具备约束、理由和证据引用时才可移出分母。预算不足只能合并用例、拆分交互组、拆分变更或请求人工决策，不能删除必测目标。
+
+`代码影响分析.json` 和 `测试策略.json` 必须符合 `contracts/` 中 schema，并使用相同 `scope_version`。Markdown 的圈层、用例和豁免必须与 JSON 同步；范围变化时递增版本。
 
 ## 分析输入
 
@@ -68,6 +99,19 @@ tests/【需求】_YYYYMMDD/测试方案.md
 | 影响ID | 来源 | 证据来源 | 置信度 | 影响类型 | 影响对象 | 风险等级 | 测试覆盖方式 | 关联用例/矩阵/链路 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
+**风险圈层策略摘要**
+| scope_version | Change Atom 数 | confirmed_max_ring | mandatory_search_ring | required_test_ring | 策略等级 | 硬触发器 | 必测覆盖义务数 | 候选用例数 | 选中用例数 | 风险交互组/组内策略 |
+| --- | ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |
+
+**有界完整性证明**
+| 项目 | 总数 | 完成/已处置 | 阻塞/未解决 | 证据/结论 |
+| --- | ---: | ---: | ---: | --- |
+| analysis_baseline 变更映射 |  |  |  |  |
+| discovery_planes | 8 |  |  |  |
+| impact_candidates |  |  |  |  |
+| frontier_closure |  |  |  |  |
+| reconciliation | 1 |  |  |  |
+
 **业务场景拆解**
 | 场景ID | 需求/业务规则来源 | 业务场景 | 用户/角色 | 前置状态/数据 | 主流程 | 分支/异常/边界点 | 风险等级 | 关联接口/链路 | 关联用例/矩阵 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -75,6 +119,10 @@ tests/【需求】_YYYYMMDD/测试方案.md
 **风险驱动用例生成矩阵**
 | 场景ID | 风险类型 | 是否适用 | 用例ID | 不适用依据 | 风险等级 |
 | --- | --- | --- | --- | --- | --- |
+
+**约束组合覆盖证明**
+| 交互组 ID | factor | 约束/证据 | 组内策略/强度 | 必测有效交互 | 必测决策规则 | 选中用例 | 未覆盖/排除依据 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
 
 **兼容性验证**
 | 契约区域 | 既有行为 | 验证方式 | 风险 |
@@ -197,7 +245,7 @@ tests/【需求】_YYYYMMDD/测试方案.md
 - 对涉及用户、租户、角色、订单、资源 ID 的接口设计越权和 IDOR 场景。
 - 对写接口设计批量赋值、重放请求、重复提交和幂等绕过场景。
 - 对错误响应设计信息泄露检查，避免 SQL、堆栈、内部服务地址、密钥或敏感字段暴露。
-- 安全测试应以黑盒验证为主，不要求破坏性攻击；涉及高风险或可能污染环境的 payload，应标记需要隔离测试环境。
+- 安全测试应以黑盒验证为主。
 
 ## 补充验证判断
 

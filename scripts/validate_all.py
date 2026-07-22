@@ -10,11 +10,17 @@ ROOT = Path(__file__).resolve().parent
 CHECKS = [
     "validate_structure.py",
     "validate_route_analysis.py",
+    "validate_impact_policy.py",
+    "validate_selection.py",
+    "validate_combination_coverage.py",
     "validate_content.py",
     "validate_review_gate.py",
     "validate_traceability.py",
     "validate_evidence.py",
+    "validate_evidence_integrity.py",
+    "validate_efficiency_metrics.py",
     "validate_pass_gate.py",
+    "validate_adaptive_stop.py",
     "validate_lifecycle.py",
 ]
 

@@ -1,4 +1,13 @@
 artifacts:
+  "代码影响分析.json":
+    schema: "contracts/impact_analysis.schema.json"
+    required: true
+  "测试策略.json":
+    schema: "contracts/test_policy.schema.json"
+    required: true
+  "执行证据.json":
+    schema: "contracts/execution_evidence.schema.json"
+    required: true
   "测试方案.md":
     sections:
       "结构化路由影响分析":
@@ -29,10 +38,16 @@ artifacts:
       "影响范围初判":
         required: true
         min_rows: 1
+      "风险圈层策略摘要":
+        required: true
+        min_rows: 1
       "业务场景拆解":
         required: true
         min_rows: 1
       "风险驱动用例生成矩阵":
+        required: true
+        min_rows: 1
+      "约束组合覆盖证明":
         required: true
         min_rows: 1
       "接口 x 字段语义等价类矩阵":
@@ -72,6 +87,9 @@ artifacts:
         required: true
       "接口 x 字段语义等价类矩阵评审":
         required: true
+      "约束组合覆盖复核":
+        required: true
+        min_rows: 1
       "Anti-Happy-Path Gate":
         required: true
       "最终评审结果":
@@ -101,8 +119,12 @@ artifacts:
         required: true
       "DB 验证记录":
         required: true
-      "阻塞前自动补救记录":
+      "interaction_results":
         required: true
+        min_rows: 1
+      "efficiency_metrics":
+        required: true
+        min_rows: 1
   "测试报告.md":
     sections:
       "测试执行汇总":
@@ -119,6 +141,9 @@ artifacts:
         required: true
       "覆盖率评估":
         required: true
+      "执行效率指标":
+        required: true
+        min_rows: 1
       "覆盖与证据可信度评分":
         required: true
       "最终总结":

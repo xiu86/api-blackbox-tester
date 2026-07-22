@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "valid_samples": [
+    {"id": "VALID-PASS-FULL", "fixture": "tests/fixtures/pass_full"}
+  ],
+  "mutations": [
+    {"id": "MUT-MISSING-INTERACTION", "base_fixture": "tests/fixtures/pass_full", "operator": "remove_required_interaction_coverage", "critical": true, "equivalent": false},
+    {"id": "MUT-FORGED-PROOF", "base_fixture": "tests/fixtures/pass_full", "operator": "forge_coverage_proof", "critical": true, "equivalent": false},
+    {"id": "MUT-UNPROVED-EXCLUSION", "base_fixture": "tests/fixtures/pass_full", "operator": "remove_exclusion_evidence", "critical": true, "equivalent": false},
+    {"id": "MUT-HARD-TRIGGER-DOWNGRADE", "base_fixture": "tests/fixtures/pass_full", "operator": "hard_trigger_downgrade", "critical": true, "equivalent": false},
+    {"id": "MUT-MISSING-DISCOVERY-PLANE", "base_fixture": "tests/fixtures/pass_full", "operator": "remove_discovery_plane", "critical": true, "equivalent": false},
+    {"id": "MUT-MISSING-IMPACT-CANDIDATE", "base_fixture": "tests/fixtures/pass_full", "operator": "remove_impact_candidate", "critical": true, "equivalent": false},
+    {"id": "MUT-SHRUNK-REQUIRED-TEST-RING", "base_fixture": "tests/fixtures/pass_full", "operator": "shrink_required_test_ring", "critical": true, "equivalent": false},
+    {"id": "MUT-UNRESOLVED-CRITICAL-FRONTIER", "base_fixture": "tests/fixtures/pass_full", "operator": "leave_critical_frontier_unresolved", "critical": true, "equivalent": false},
+    {"id": "MUT-REQUIRED-WITHOUT-BASIS", "base_fixture": "tests/fixtures/pass_full", "operator": "promote_candidate_without_basis", "critical": true, "equivalent": false},
+    {"id": "MUT-STALE-SCOPE", "base_fixture": "tests/fixtures/pass_full", "operator": "stale_scope", "critical": true, "equivalent": false},
+    {"id": "MUT-RUNTIME-NO-EXPANSION", "base_fixture": "tests/fixtures/pass_full", "operator": "runtime_impact_without_expansion", "critical": true, "equivalent": false},
+    {"id": "MUT-TAMPER-COUNTS", "base_fixture": "tests/fixtures/pass_full", "operator": "tamper_report_counts", "critical": true, "equivalent": false},
+    {"id": "MUT-FAIL-RELEASE-PASS", "base_fixture": "tests/fixtures/pass_full", "operator": "failed_campaign_release_pass", "critical": true, "equivalent": false}
+  ],
+  "thresholds": {
+    "minimum_mutation_score": 1.0,
+    "maximum_false_reject_rate": 0.0,
+    "maximum_critical_escape_rate": 0.0
+  }
+}

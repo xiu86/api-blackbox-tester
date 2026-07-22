@@ -1,0 +1,82 @@
+name: Quality gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fast-gates:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependency
+        run: python3 -m pip install pytest
+      - name: Generate deterministic fixtures
+        run: python3 tests/fixtures/make_fixtures.py
+      - name: Run tests
+        run: python3 -m pytest tests -q -p no:cacheprovider
+      - name: Validate representative passing campaign
+        run: python3 scripts/validate_all.py tests/fixtures/pass_full
+      - name: Validate documentation synchronization
+        run: python3 scripts/validate_docs_sync.py
+      - name: Run mutation quality benchmark
+        run: python3 scripts/run_quality_benchmark.py benchmarks/manifest.json
+
+  scheduled-gates:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependency
+        run: python3 -m pip install pytest
+      - name: Prepare artifacts
+        run: mkdir -p artifacts
+      - name: Import OpenAPI contract
+        run: >-
+          python3 scripts/import_api_contract.py
+          --format openapi
+          --input tests/contracts/openapi-user.json
+          --operation-id createUser
+          --output artifacts/openapi-factors.json
+      - name: Import protobuf contract
+        run: >-
+          python3 scripts/import_api_contract.py
+          --format proto
+          --input tests/contracts/user.proto
+          --message CreateUserRequest
+          --output artifacts/proto-factors.json
+      - name: Generate constrained combinations
+        run: >-
+          python3 scripts/generate_combinations.py
+          --policy tests/fixtures/pass_full/测试策略.json
+          --output artifacts/generated-combinations.json
+      - name: Run full tests and gates
+        run: |
+          python3 tests/fixtures/make_fixtures.py
+          python3 -m pytest tests -q -p no:cacheprovider
+          python3 scripts/validate_all.py tests/fixtures/pass_full
+          python3 scripts/validate_docs_sync.py
+      - name: Run mutation quality benchmark
+        run: >-
+          python3 scripts/run_quality_benchmark.py benchmarks/manifest.json
+          --output artifacts/quality-benchmark.json
+      - name: Upload non-sensitive benchmark artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-artifacts
+          path: artifacts/
+          if-no-files-found: error

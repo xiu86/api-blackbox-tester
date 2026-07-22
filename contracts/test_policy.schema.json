@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test_policy.schema.json",
+  "title": "约束驱动风险圈层测试策略事实源",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "scope_version", "policy_tier", "max_ring", "hard_triggers", "combination_model", "coverage_obligations", "candidate_cases", "excluded_cases", "stop_conditions"],
+  "properties": {
+    "schema_version": {"const": 2},
+    "scope_version": {"type": "integer", "minimum": 1},
+    "policy_tier": {"enum": ["T0", "T1", "T2", "T3", "T4"]},
+    "max_ring": {"enum": ["R0", "R1", "R2", "R3", "R4"]},
+    "hard_triggers": {"type": "array", "items": {"type": "string"}},
+    "combination_model": {
+      "type": "object",
+      "required": ["factors", "constraints", "interaction_groups", "required_interactions", "decision_rules", "excluded_interactions", "coverage_proof"],
+      "properties": {
+        "max_search_combinations": {"type": "integer", "minimum": 1},
+        "factors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "parameter", "source", "levels"]
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "type", "reason"],
+            "properties": {"type": {"enum": ["forbidden", "requires"]}}
+          }
+        },
+        "interaction_groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "factor_ids", "strategy", "strength", "risk", "required", "reason"],
+            "properties": {
+              "strategy": {"enum": ["one-wise", "pairwise", "three-wise", "decision-table", "full-cartesian"]}
+            }
+          }
+        },
+        "required_interactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "group_id", "assignments", "risk", "required"]
+          }
+        },
+        "decision_rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "group_id", "when", "expected", "required"]
+          }
+        },
+        "excluded_interactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "group_id", "assignments", "constraint_id", "reason", "evidence_ref"]
+          }
+        },
+        "coverage_proof": {
+          "type": "object",
+          "required": ["required_interactions", "covered_interactions", "required_decision_rules", "covered_decision_rules", "excluded_interactions", "uncovered_ids"]
+        }
+      }
+    },
+    "coverage_obligations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "impact_ids", "required", "risk"]
+      }
+    },
+    "candidate_cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "fingerprint", "obligation_ids", "factor_levels", "interaction_ids", "decision_rule_ids", "estimated_cost", "primary_fault", "selected", "redundancy_reason"]
+      }
+    },
+    "excluded_cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["case_id", "reason"],
+        "properties": {
+          "case_id": {"type": "string", "minLength": 1},
+          "reason": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "stop_conditions": {
+      "type": "object",
+      "required": ["mandatory_obligations_complete", "required_ring_reached", "no_unresolved_critical_impacts", "no_unhandled_runtime_impacts", "evidence_integrity"]
+    }
+  }
+}

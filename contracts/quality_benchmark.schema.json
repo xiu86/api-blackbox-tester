@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "quality_benchmark.schema.json",
+  "title": "黑盒测试质量基准清单",
+  "type": "object",
+  "required": ["schema_version", "valid_samples", "mutations", "thresholds"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "valid_samples": {
+      "type": "array",
+      "items": {"type": "object", "required": ["id", "fixture"]}
+    },
+    "mutations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "base_fixture", "operator", "critical", "equivalent"]
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "required": ["minimum_mutation_score", "maximum_false_reject_rate", "maximum_critical_escape_rate"]
+    }
+  }
+}

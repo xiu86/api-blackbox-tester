@@ -1,11 +1,7 @@
 ---
-description: 评审通过后执行真实接口请求并记录证据包
+description: 执行当前范围的最小充分用例并记录机器证据
 ---
 
-使用 `api-blackbox-test-executor` Skill 在测试用例评审通过后执行真实接口请求。
+使用 `api-blackbox-test-executor` Skill 执行：$ARGUMENTS
 
-执行范围 / 环境信息：$ARGUMENTS
-
-执行前先核对需求/技术方案识别的测试范围、直接影响和公共方法/关联接口等扩散影响是否已被测试方案、矩阵单元和编排链路覆盖；缺失时输出补充测试要求或补充用例草案，关键缺口回 planner，非关键补证项回 reviewer。随后执行真实 HTTP/gRPC 请求，回填矩阵单元状态，记录 curl、断言执行记录、证据包，执行跨接口一致性用例，并用 db-mcp 校验 DB/副作用。
-
-开始前必须确认存在结果为通过或有条件通过的 `测试用例评审.md`；否则阻塞并说明需先完成评审。缺执行环境、凭证、base URL 时先阻塞说明缺口，不要跳到报告结论。写入 `tests/【需求】_YYYYMMDD/执行记录.md`。
+评审通过后执行当前 scope_version 的选中用例，记录真实请求、断言、证据包、DB/副作用、interaction_results 和 efficiency_metrics 到 `执行记录.md` 与 `执行证据.json`，并对照计划影响图与实际观察结果；计划外事实写入 runtime_impact，触发自适应扩圈，范围变化时回到 planner/reviewer 生成 scope_version + 1。

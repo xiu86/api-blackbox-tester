@@ -3,7 +3,7 @@
 > 用于阶段化接口黑盒测试的 Codex / Claude Code 双平台插件：编码前出方案，执行前评审测试用例，编码后执行真实 HTTP/gRPC 验证，最后生成基于证据的测试报告。
 
 [![许可证：MIT](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-yellow.svg)](LICENSE)
-[![版本](https://img.shields.io/badge/version-0.8.0-0F766E.svg)](.codex-plugin/plugin.json)
+[![版本](https://img.shields.io/badge/version-0.10.0-0F766E.svg)](.codex-plugin/plugin.json)
 
 ## 项目定位
 
@@ -12,6 +12,18 @@
 同一套 Skill、模板和门禁脚本在两个平台复用：Codex 使用 `.codex-plugin/plugin.json` 和各 Skill 的 `agents/openai.yaml`；Claude Code 使用 `.claude-plugin/plugin.json`、根目录 `.mcp.json` 和 `commands/` 斜杠命令。两套清单并列存在，互不影响。
 
 它适合用于需要验证兼容性、边界条件、安全输入、数据库状态或跨多个接口编排链路的接口需求。
+
+## 风险圈层策略
+
+v0.10 在 Change Atom、R0-R4 爆炸范围、T0-T4、硬触发器和覆盖义务基础上，引入可复算的有界完整性与约束驱动风险交互组。风险发现固定变更基线，覆盖入口、调用图、数据、状态、基础设施、异步、消费方契约和运行历史八类平面，登记并处置候选影响、闭合搜索前沿，再由独立二次发现对账；最终测试圈层取已确认影响圈层与硬触发器强制搜索圈层的最大值。
+
+候选影响不等于必测节点，必测节点也不等于测试用例。候选发现与搜索前沿负责防漏测，候选处置、覆盖义务和最小充分选择负责防过测。该模型只证明声明边界、依赖模型和证据范围内闭合，不承诺未知影响绝对为零。
+
+禁止接口级全局 pairwise：只有共享规则、状态、权限、数据、副作用、历史缺陷或本次影响证据关联的参数才进入同一约束驱动的风险交互组，组内再按风险选择 one-wise、pairwise、three-wise、decision-table 或受限 full-cartesian。单字段非法采用单故障用例，业务不可达组合必须以约束和证据排除。
+
+防漏测口径是必测有效交互覆盖率和必测决策规则覆盖率均为 100%，而不是覆盖所有原始参数二元组合。防过测口径是每个选中用例必须提供独有覆盖增益或高风险冗余依据，并用 `efficiency_metrics` 记录候选、选中、执行、缩减率及时间/Token/工具成本。独立质量基准以 `mutation_score`、`false_reject_rate`、`critical_escape_rate` 持续验证门禁的检出、误杀和关键逃逸。
+
+同一测试目录使用三个机器事实源：`代码影响分析.json`、`测试策略.json`、`执行证据.json`。它们通过 `scope_version` 绑定；运行时发现新影响必须自适应扩圈并升级范围版本。Markdown 只做人类视图，测试活动状态和发布决定由机器事实及门禁推导。
 
 ## 功能组成
 
@@ -70,13 +82,13 @@ claude mcp add --transport http db-mcp http://127.0.0.1:8080/mcp
 2. 使用 `api-blackbox-test-reviewer` 组织多角色评审测试用例、变更代码影响接口清单、业务场景、数据计划、边界测试、安全测试和接口编排链路；低置信度影响项必须继续核实或补证，影响点关联接口未纳入测试范围且无豁免依据时不得通过。
 3. 评审通过或有条件通过后，使用 `api-blackbox-test-executor` 执行真实 HTTP 或 gRPC 请求；执行前如果发现直接影响或扩散影响未覆盖，关键缺口回 planner，非关键补证项回 reviewer。
 4. 将 planner 输出、reviewer 结论和 executor 证据提供给 `api-blackbox-test-reporter`。
-5. 根据最终报告判断变更是通过、阻塞、部分通过还是失败。
-6. 如果测试报告结论不是通过，当前流程不得完成：失败进入开发修复，部分通过补齐缺口，阻塞先自动解除；只有 agent 已尝试自动解除且缺口必须由用户或外部系统提供时，才进入 `WAIT_USER_INPUT` 暂停态。用户提供输入后必须回到 executor 复验，再由 reporter 重新评估。
+5. reporter 独立输出测试活动状态和发布决定：活动可完成为通过、失败或阻塞；只有全部发布门禁通过才允许发布。
+6. 非通过报告给出根因、责任阶段和复验范围。
 
 ## 闭环和模板
 
 - `api-blackbox-tester` 和 `api-blackbox-test-reporter` 共用 `skills/api-blackbox-tester/references/loop-state.md`，统一闭环状态机和最新 artifact 判定算法。
-- 只有测试报告结论为通过时闭环完成；阻塞不是完成态，`WAIT_USER_INPUT` 和 `FIXED_WAIT_RESTART` 都只是暂停态。
+- 测试活动完成与发布放行分离：`TEST_CAMPAIGN_COMPLETED_FAIL/BLOCKED` 是合法活动终态，但发布决定必须为 `RELEASE_REJECT`；只有满足停止条件时才是 `TEST_CAMPAIGN_COMPLETED_PASS + RELEASE_PASS`。
 - `api-blackbox-test-reviewer` 使用 `skills/api-blackbox-test-reviewer/references/review-template.md` 维护评分模型、Must Pass、Reject If 和完整评审输出模板。
 - `api-blackbox-test-executor` 使用 `skills/api-blackbox-test-executor/references/execution-template.md` 维护执行记录模板。
 - `api-blackbox-test-reporter` 使用 `skills/api-blackbox-test-reporter/references/report-template.md` 维护报告模板。
@@ -84,13 +96,16 @@ claude mcp add --transport http db-mcp http://127.0.0.1:8080/mcp
 
 ## 文件输出规范
 
-四个阶段必须生成对应 Markdown 文件，默认保存在项目根目录：
+四个阶段必须生成对应 Markdown 文件和机器事实源，默认保存在项目根目录：
 
 ```text
 tests/【需求】_YYYYMMDD/测试方案.md
 tests/【需求】_YYYYMMDD/测试用例评审.md
 tests/【需求】_YYYYMMDD/执行记录.md
 tests/【需求】_YYYYMMDD/测试报告.md
+tests/【需求】_YYYYMMDD/代码影响分析.json
+tests/【需求】_YYYYMMDD/测试策略.json
+tests/【需求】_YYYYMMDD/执行证据.json
 ```
 
 - `【需求】` 使用用户需求的简短标题；未提供时由 Skill 根据需求内容提炼。
@@ -106,8 +121,6 @@ tests/【需求】_YYYYMMDD/测试报告.md
 - 受保护接口所需的凭证或 token。
 - 需要数据库准备或校验时，配置 [`db-mcp`](https://github.com/xiu86/db-mcp)。
 - HTTP 接口通常使用 `curl`，gRPC 接口通常使用 `grpcurl`。
-
-执行阶段不得在未确认安全的环境中运行破坏性测试，也不得默认修改生产或疑似生产数据。
 
 ## 仓库结构
 
@@ -137,12 +150,13 @@ tests/【需求】_YYYYMMDD/测试报告.md
 - [架构说明](docs/architecture.md)
 - [发布流程](docs/release.md)
 - [贡献指南](CONTRIBUTING.md)
-- [安全策略](SECURITY.md)
 - [变更日志](CHANGELOG.md)
 
 ## 质量门禁
 
-插件使用 `contracts/` 定义工作流、artifact、评审角色、证据包和门禁规则；使用 `scripts/validate_all.py` 执行结构、结构化路由影响分析、内容、多角色评审、追踪、证据、通过门禁和非通过闭环校验。报告结论为通过前，覆盖可信度和证据可信度都必须满足门禁要求。
+插件使用 `contracts/` 定义工作流、artifact、评审角色、证据包和门禁规则；使用 `scripts/validate_all.py` 执行结构、结构化路由影响分析、约束组合覆盖、执行效率、内容、多角色评审、追踪、证据、通过门禁和非通过闭环校验。报告结论为通过前，覆盖可信度和证据可信度都必须满足门禁要求。
+
+`scripts/run_quality_benchmark.py benchmarks/manifest.json` 在临时副本上运行通用变异。公开基准只验证内置合成样本和变异算子的门禁行为，不能据此宣称已经完成真实项目验证。
 
 ## 开发说明
 

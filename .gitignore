@@ -4,3 +4,7 @@
 tmp/
 dist/
 build/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/*_20??????/

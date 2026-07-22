@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 
-from lib.markdown_artifacts import read_text
+from lib.markdown_artifacts import read_text, section_text
 
 
 def validate(test_dir: Path) -> list[str]:
@@ -15,11 +15,14 @@ def validate(test_dir: Path) -> list[str]:
     text = read_text(path)
     errors: list[str] = []
     result = ""
-    match = re.search(r"结果[:：]\s*(通过|有条件通过|不通过|阻塞)", text)
+    final_section = section_text(text, "最终评审结果")
+    match = re.search(r"结果[:：]\s*(通过|有条件通过|不通过|阻塞)", final_section)
     if match:
         result = match.group(1)
     if not result:
         errors.append("最终评审结果缺少明确结果")
+    if result in {"不通过", "阻塞"} and (test_dir / "执行记录.md").exists():
+        errors.append(f"最终评审结果为 {result}，不得进入 executor")
     if result in {"通过", "有条件通过"}:
         risky_patterns = [
             "未完成变更影响接口评估",

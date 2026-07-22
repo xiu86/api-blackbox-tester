@@ -21,6 +21,40 @@ report_conclusion:
   - "部分通过"
   - "阻塞"
 
+impact_ring:
+  - "R0"
+  - "R1"
+  - "R2"
+  - "R3"
+  - "R4"
+
+test_tier:
+  - "T0"
+  - "T1"
+  - "T2"
+  - "T3"
+  - "T4"
+
+interaction_group_strategy:
+  - "one-wise"
+  - "pairwise"
+  - "three-wise"
+  - "decision-table"
+  - "full-cartesian"
+
+interaction_target_type:
+  - "interaction"
+  - "decision_rule"
+
+test_campaign_status:
+  - "completed_pass"
+  - "completed_fail"
+  - "completed_blocked"
+
+release_decision:
+  - "pass"
+  - "reject"
+
 evidence_completeness:
   - "完整"
   - "部分完整"

@@ -1,11 +1,7 @@
 ---
-description: 执行前多角色评审测试方案与测试用例
+description: 五角色评审风险分层测试方案的完整性和效率
 ---
 
-使用 `api-blackbox-test-reviewer` Skill 对 planner 输出的测试方案做执行前多角色评审。
+使用 `api-blackbox-test-reviewer` Skill 评审：$ARGUMENTS
 
-评审对象 / 补充说明：$ARGUMENTS
-
-由资深测试工程师、资深产品经理、资深软件工程师、安全工程师、测试证据审计员五个角色，逐项评审结构化路由影响分析、变更代码影响接口清单、风险驱动用例矩阵、业务场景拆解、断言计划、证据采集计划、场景 x 边界/异常覆盖矩阵、接口 x 字段语义等价类矩阵和跨接口一致性用例。关联接口未纳入测试范围且无豁免依据、核心业务场景只有 Happy Path、核心用例缺少断言或证据要求时不得通过。
-
-写入 `tests/【需求】_YYYYMMDD/测试用例评审.md`。通过或有条件通过后才允许进入 executor，不通过则退回 planner 完善。
+核对 `测试方案.md`、`代码影响分析.json`、`测试策略.json` 的 scope_version 和内容一致性；五角色分别评审，并基于同一基线独立二次发现，处理 secondary_discovery_gap、cross_source_disagreement、unmerged_candidate_ids，复算发现平面、搜索前沿、候选处置和最终测试圈层。禁止接口级全局 pairwise，要求必测有效交互覆盖率和必测决策规则覆盖率均为 100%，分别给出覆盖完整性门禁与测试效率门禁结论；任一失败不得进入 executor。
