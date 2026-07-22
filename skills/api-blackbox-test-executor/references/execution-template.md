@@ -14,7 +14,25 @@ executor 输出必须能被 reporter 直接使用，至少包含以下章节和�
 - 测试活动状态：completed_pass / completed_fail / completed_blocked
 - 发布决定：pass / reject
 
-`执行证据.json` 是机器事实源，Markdown 仅同步展示；请求、断言、DB 事实、统计和结论必须一致。
+`执行证据.json` 是唯一执行事实源，Markdown 仅由它生成且不参与门禁；请求、活动、断言、DB 事实、统计和结论必须可复算。
+
+证据引用使用本地规范逻辑 ID：请求 `request://<case_id>/...`、断言 `assertion://<assertion_id>`、DB 检查 `db-check://<db_check_id>`、活动 `activity://<activity_id>`。这些 ID 用于证明事实对象关系闭合，不代表外部不可伪造。
+
+请求状态使用 HTTP `100-599` 整数或标准 gRPC 状态名。`type=equals` 的断言和 DB 检查按 JSON 类型敏感相等复算；包含、Schema 等其他断言由执行器计算并记录 `passed`。
+
+## activities
+
+| 活动 ID | 用例 ID | kind | exit_code | status | 独立证据引用 |
+| --- | --- | --- | ---: | --- | --- |
+
+`exit_code != 0` 时不得填写 `passed`。Release PASS 要求所有活动 `exit_code=0` 且 `status=passed`。
+
+## category_results
+
+| category | supporting case | status |
+| --- | --- | --- |
+
+必须完整包含 normal（正常）、boundary（边界）、exception（异常）、permission（权限）；不能从策略和执行事实中同步删除后自证完整。
 
 ## interaction_results
 

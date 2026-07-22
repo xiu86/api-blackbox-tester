@@ -11,9 +11,8 @@ case_result:
 
 review_result:
   - "通过"
-  - "有条件通过"
   - "不通过"
-  - "阻塞"
+  - "证据不足"
 
 report_conclusion:
   - "通过"

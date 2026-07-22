@@ -17,7 +17,15 @@
 
 - 禁止接口级全局 pairwise，改为按风险证据建立交互组；只要求必测、有效、可达交互和决策规则 100% 覆盖。
 - `测试策略.json` 和 `执行证据.json` 的 `schema_version` 升级为 2，属于机器事实契约的不兼容升级。
+- 三份 JSON 收敛为唯一门禁事实源，Markdown 改为不参与决策的生成视图。
+- 14 个阶段校验入口收敛为 Contract、Semantic、Review、Release 四层门禁。
+- reviewer 收敛为证据审计、证伪、独立裁判三个隔离 Agent，争议状态写入 `测试策略.json.review_state`。
 - Codex、Claude Code、README、commands、contracts、Skill 和 references 同步到 v0.10.0 口径。
+
+### 修复
+
+- 补齐深层 Schema、统一 `scope_version`、角色阻塞与 executor 许可冲突门禁。
+- 补齐异常/权限类别同步删除、跨接口证据复用、执行失败自报成功和失败活动发布 PASS 回归。
 
 ## [0.9.0] - 2026-07-16
 

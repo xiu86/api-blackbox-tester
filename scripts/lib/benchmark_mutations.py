@@ -141,6 +141,263 @@ def failed_campaign_release_pass(test_dir: Path) -> None:
     _write(path, execution)
 
 
+def remove_deep_required_field(test_dir: Path) -> None:
+    path = test_dir / "测试策略.json"
+    policy = _load(path)
+    policy["combination_model"]["coverage_proof"].pop("uncovered_ids", None)
+    _write(path, policy)
+
+
+def blocked_role_final_pass(test_dir: Path) -> None:
+    path = test_dir / "测试策略.json"
+    policy = _load(path)
+    policy["review_state"]["reviewers"][0]["decision"] = "reject"
+    policy["review_state"]["final_verdict"] = "pass"
+    policy["review_state"]["executor_allowed"] = True
+    _write(path, policy)
+
+
+def executor_permission_conflict(test_dir: Path) -> None:
+    path = test_dir / "测试策略.json"
+    policy = _load(path)
+    policy["review_state"]["reviewers"][2]["decision"] = "reject"
+    policy["review_state"]["final_verdict"] = "reject"
+    policy["review_state"]["executor_allowed"] = True
+    _write(path, policy)
+
+
+def remove_exception_permission_categories(test_dir: Path) -> None:
+    policy_path = test_dir / "测试策略.json"
+    policy = _load(policy_path)
+    policy["required_categories"] = ["normal", "boundary"]
+    for case in policy["candidate_cases"]:
+        case["categories"] = [
+            value
+            for value in case.get("categories", [])
+            if value not in {"exception", "permission"}
+        ]
+    _write(policy_path, policy)
+
+    evidence_path = test_dir / "执行证据.json"
+    execution = _load(evidence_path)
+    execution["category_results"] = [
+        item
+        for item in execution["category_results"]
+        if item["category"] not in {"exception", "permission"}
+    ]
+    _write(evidence_path, execution)
+
+
+def reuse_cross_interface_evidence(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    by_case = {item["case_id"]: item for item in execution["requests"]}
+    by_case["API-002"]["evidence_ref"] = by_case["API-001"]["evidence_ref"]
+    _write(path, execution)
+
+
+def failed_activity_self_reports_pass(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["activities"][0]["exit_code"] = 1
+    execution["activities"][0]["status"] = "passed"
+    _write(path, execution)
+
+
+def failed_activity_release_pass(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["activities"][0]["exit_code"] = 1
+    execution["activities"][0]["status"] = "failed"
+    execution["release_decision"] = "pass"
+    _write(path, execution)
+
+
+def empty_machine_artifacts(test_dir: Path) -> None:
+    for filename in ("代码影响分析.json", "测试策略.json", "执行证据.json"):
+        _write(test_dir / filename, {})
+
+
+def remove_assertions(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["assertions"] = []
+    _write(path, execution)
+
+
+def fail_assertion(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    assertion = execution["assertions"][0]
+    assertion["actual"] = "500"
+    assertion["passed"] = False
+    _write(path, execution)
+
+
+def malformed_request(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["requests"][0].update(
+        {"method": "", "target": "", "status": {"forged": 201}, "passed": True}
+    )
+    _write(path, execution)
+
+
+def add_unmapped_changed_path(test_dir: Path) -> None:
+    path = test_dir / "代码影响分析.json"
+    impact = _load(path)
+    impact["analysis_baseline"]["changed_paths"].append("api/unmapped.go")
+    _write(path, impact)
+
+
+def unbind_request_evidence(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["requests"][0]["evidence_ref"] = "fake://same#alias"
+    _write(path, execution)
+
+
+def conflict_non_status_assertion(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["assertions"][0].update(
+        {
+            "type": "equals",
+            "expected": {"ok": True},
+            "actual": {"ok": False},
+            "passed": True,
+        }
+    )
+    _write(path, execution)
+
+
+def conflict_db_check(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["db_checks"][0].update(
+        {"expected": "1 row", "actual": "0 rows", "passed": True}
+    )
+    _write(path, execution)
+
+
+def invalid_numeric_status(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["requests"][0]["status"] = 999
+    execution["assertions"][0]["expected"] = "999"
+    execution["assertions"][0]["actual"] = "999"
+    _write(path, execution)
+
+
+def typed_equality_conflict(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["assertions"][0].update(
+        {"type": "equals", "expected": 1, "actual": True, "passed": True}
+    )
+    _write(path, execution)
+
+
+def typed_db_check_conflict(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["db_checks"][0].update(
+        {"expected": 1, "actual": True, "passed": True}
+    )
+    _write(path, execution)
+
+
+def invalid_string_status(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["requests"][0]["status"] = "999"
+    execution["assertions"][0]["expected"] = "999"
+    execution["assertions"][0]["actual"] = "999"
+    _write(path, execution)
+
+
+def duplicate_obligation_result(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    duplicate = dict(execution["obligation_results"][0])
+    duplicate["status"] = "failed"
+    execution["obligation_results"].insert(0, duplicate)
+    _write(path, execution)
+
+
+def duplicate_interaction_result(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    duplicate = dict(execution["interaction_results"][0])
+    duplicate["status"] = "failed"
+    execution["interaction_results"].insert(0, duplicate)
+    _write(path, execution)
+
+
+def mismatch_interaction_type(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["interaction_results"][0]["target_type"] = "decision_rule"
+    _write(path, execution)
+
+
+def assertion_unknown_case(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["assertions"].append(
+        {
+            "id": "ASSERT-UNKNOWN",
+            "case_id": "CASE-UNKNOWN",
+            "type": "body_contains",
+            "expected": "user",
+            "actual": "user created",
+            "passed": True,
+            "evidence_ref": "assertion://ASSERT-UNKNOWN",
+        }
+    )
+    _write(path, execution)
+
+
+def db_unknown_case(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["db_checks"].append(
+        {
+            "id": "DB-UNKNOWN",
+            "case_id": "CASE-UNKNOWN",
+            "expected": "1 row",
+            "actual": "1 row",
+            "passed": True,
+            "evidence_ref": "db-check://DB-UNKNOWN",
+        }
+    )
+    execution["efficiency_metrics"]["db_operations"] += 1
+    _write(path, execution)
+
+
+def duplicate_request(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    request = dict(execution["requests"][0])
+    request.update(
+        {
+            "status": 500,
+            "passed": True,
+            "evidence_ref": "request://API-001/retry",
+        }
+    )
+    execution["requests"].append(request)
+    execution["efficiency_metrics"]["http_requests"] += 1
+    _write(path, execution)
+
+
+def malformed_obligation_result(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["obligation_results"].append({"garbage": True})
+    _write(path, execution)
+
+
 OPERATORS: dict[str, Callable[[Path], None]] = {
     "noop": noop,
     "remove_required_interaction_coverage": remove_required_interaction_coverage,
@@ -156,6 +413,32 @@ OPERATORS: dict[str, Callable[[Path], None]] = {
     "runtime_impact_without_expansion": runtime_impact_without_expansion,
     "tamper_report_counts": tamper_report_counts,
     "failed_campaign_release_pass": failed_campaign_release_pass,
+    "remove_deep_required_field": remove_deep_required_field,
+    "blocked_role_final_pass": blocked_role_final_pass,
+    "executor_permission_conflict": executor_permission_conflict,
+    "remove_exception_permission_categories": remove_exception_permission_categories,
+    "reuse_cross_interface_evidence": reuse_cross_interface_evidence,
+    "failed_activity_self_reports_pass": failed_activity_self_reports_pass,
+    "failed_activity_release_pass": failed_activity_release_pass,
+    "empty_machine_artifacts": empty_machine_artifacts,
+    "remove_assertions": remove_assertions,
+    "fail_assertion": fail_assertion,
+    "malformed_request": malformed_request,
+    "add_unmapped_changed_path": add_unmapped_changed_path,
+    "unbind_request_evidence": unbind_request_evidence,
+    "conflict_non_status_assertion": conflict_non_status_assertion,
+    "conflict_db_check": conflict_db_check,
+    "invalid_numeric_status": invalid_numeric_status,
+    "typed_equality_conflict": typed_equality_conflict,
+    "typed_db_check_conflict": typed_db_check_conflict,
+    "invalid_string_status": invalid_string_status,
+    "duplicate_obligation_result": duplicate_obligation_result,
+    "duplicate_interaction_result": duplicate_interaction_result,
+    "mismatch_interaction_type": mismatch_interaction_type,
+    "assertion_unknown_case": assertion_unknown_case,
+    "db_unknown_case": db_unknown_case,
+    "duplicate_request": duplicate_request,
+    "malformed_obligation_result": malformed_obligation_result,
 }
 
 

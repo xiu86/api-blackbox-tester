@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compatibility wrapper for pass-gate and lifecycle validation."""
+"""Compatibility wrapper for the four-layer machine-fact gate."""
 
 from __future__ import annotations
 
@@ -19,9 +19,7 @@ def main() -> int:
         return 2
     root = Path(__file__).resolve().parents[3]
     scripts = root / "scripts"
-    pass_code = run(scripts / "validate_pass_gate.py", sys.argv[1])
-    lifecycle_code = run(scripts / "validate_lifecycle.py", sys.argv[1])
-    return 1 if pass_code or lifecycle_code else 0
+    return run(scripts / "validate_all.py", sys.argv[1])
 
 
 if __name__ == "__main__":

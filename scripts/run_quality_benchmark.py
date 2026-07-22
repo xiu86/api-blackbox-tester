@@ -16,6 +16,8 @@ from lib.benchmark_mutations import apply_mutation
 
 
 ROOT = Path(__file__).resolve().parents[1]
+def _copy_fixture(source: Path, target: Path) -> None:
+    shutil.copytree(source, target)
 
 
 def _rate(numerator: int, denominator: int, empty: float = 0.0) -> float:
@@ -65,8 +67,11 @@ def run_benchmark(manifest_path: Path, root: Path = ROOT) -> tuple[dict[str, Any
     samples: list[dict[str, Any]] = []
     false_rejects = 0
     for sample in manifest["valid_samples"]:
-        fixture = root / sample["fixture"]
-        run = _run_validator(root, fixture)
+        source = root / sample["fixture"]
+        with tempfile.TemporaryDirectory(prefix="api-blackbox-benchmark-valid-") as temporary:
+            fixture = Path(temporary) / "fixture"
+            _copy_fixture(source, fixture)
+            run = _run_validator(root, fixture)
         if not run["passed"]:
             false_rejects += 1
         samples.append(
@@ -89,7 +94,7 @@ def run_benchmark(manifest_path: Path, root: Path = ROOT) -> tuple[dict[str, Any
         base = root / mutation["base_fixture"]
         with tempfile.TemporaryDirectory(prefix="api-blackbox-benchmark-") as temporary:
             fixture = Path(temporary) / "fixture"
-            shutil.copytree(base, fixture)
+            _copy_fixture(base, fixture)
             apply_mutation(fixture, str(mutation["operator"]))
             run = _run_validator(root, fixture)
         equivalent = mutation.get("equivalent") is True

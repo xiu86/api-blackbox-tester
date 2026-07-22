@@ -13,12 +13,12 @@ description: 编码前接口黑盒测试方案 Skill。当用户需要在开发�
 
 ## 文件输出
 
-本阶段必须同时写入人类视图和机器事实源：
+本阶段必须写入两份权威机器事实；Markdown 是可选生成视图：
 
 ```text
-tests/【需求】_YYYYMMDD/测试方案.md
 tests/【需求】_YYYYMMDD/代码影响分析.json
 tests/【需求】_YYYYMMDD/测试策略.json
+tests/【需求】_YYYYMMDD/测试方案.md  # 可选生成视图
 ```
 
 规则：
@@ -27,7 +27,7 @@ tests/【需求】_YYYYMMDD/测试策略.json
 - `YYYYMMDD` 使用执行当天日期，例如 `20260428`；如果用户明确指定日期，以用户指定日期为准。
 - 文件名中的 `/`、空格、冒号、引号等不适合作为路径的字符应替换为 `_`。
 - 写入文件后，在回复中说明文件路径和方案摘要。
-- 无法写入文件时，必须标记为阻塞并说明原因，不得只在对话中输出完整方案后视为完成。
+- 无法写入两份 JSON 时必须阻塞；只写对话或 Markdown 不算完成。
 
 ## 风险圈层与最小充分策略
 
@@ -56,7 +56,7 @@ tests/【需求】_YYYYMMDD/测试策略.json
 
 必须显式记录 factor/level、`forbidden`/`requires` 约束、交互组、必测有效交互、决策规则、排除项、候选用例的 `factor_levels`/`interaction_ids`/`decision_rule_ids` 和 `coverage_proof`。必测有效交互覆盖率与必测决策规则覆盖率都必须为 100%；不可达目标只有具备约束、理由和证据引用时才可移出分母。预算不足只能合并用例、拆分交互组、拆分变更或请求人工决策，不能删除必测目标。
 
-`代码影响分析.json` 和 `测试策略.json` 必须符合 `contracts/` 中 schema，并使用相同 `scope_version`。Markdown 的圈层、用例和豁免必须与 JSON 同步；范围变化时递增版本。
+`代码影响分析.json` 和 `测试策略.json` 必须符合 `contracts/` 中 schema，并使用相同 `scope_version`。Markdown 只能由这两份 JSON 生成且不参与门禁；范围变化时递增版本。
 
 ## 分析输入
 

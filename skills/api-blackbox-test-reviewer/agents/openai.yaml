@@ -1,6 +1,6 @@
 interface:
   display_name: "风险分层测试用例评审"
-  short_description: "五角色评审覆盖完整性与测试效率"
-  default_prompt: "使用 $api-blackbox-test-reviewer 评审测试方案.md、代码影响分析.json 和测试策略.json；五角色分别核对需求、技术、安全、证据与可执行性，基于同一基线做独立二次发现，处理 secondary_discovery_gap、cross_source_disagreement 和 unmerged_candidate_ids，复算发现平面、搜索前沿、候选处置与最终测试圈层，并独立给出覆盖完整性门禁和测试效率门禁结论。禁止接口级全局 pairwise；必测有效交互覆盖率或必测决策规则覆盖率不足 100%、任何关键完整性缺口、必测目标未覆盖或无价值选中用例都不得通过。"
+  short_description: "三名隔离 Agent 的证据化评审门禁"
+  default_prompt: "使用 $api-blackbox-test-reviewer 审议代码影响分析.json 和测试策略.json。先拆分原子主张，再创建证据审计、证伪、独立裁判三个不同 agent_id 和 context_id 的隔离 Agent；保存稳定争议 ID 和状态，完成交叉质询与决定性证据复核，把结果写入测试策略.json.review_state。任一角色阻塞、争议未闭合、裁判冲突或 executor_allowed 冲突都不得进入 executor。Markdown 仅生成视图，不参与门禁决策。"
 policy:
   allow_implicit_invocation: true

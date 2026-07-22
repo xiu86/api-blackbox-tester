@@ -1,83 +1,34 @@
-pass_gate:
-  min_score: 85
-  reject_if:
-    - "未通过用例数 > 0"
-    - "跳过用例数 > 0"
-    - "阻塞用例数 > 0"
-    - "未执行用例数 > 0"
-    - "必测矩阵单元未执行"
-    - "必测场景覆盖单元未执行"
-    - "核心证据包缺失"
-    - "写接口缺少 DB/副作用证据"
-    - "跨接口一致性只执行单侧接口"
-    - "兼容性无旧行为证据却判定通过"
-    - "多角色评审阻塞项未解决"
+layers:
+  contract:
+    validator: "scripts/validate_contract.py"
+    rejects:
+      - "三份机器事实源缺失或无法解析"
+      - "任意深层 JSON Schema 约束失败"
+      - "scope_version 不一致"
+  semantic:
+    validator: "scripts/validate_semantic.py"
+    rejects:
+      - "影响图、圈层、选择、组合覆盖或效率不可复算"
+      - "正常、边界、异常、权限类别缺失"
+      - "跨接口请求复用同一执行证据"
+      - "活动退出码与自报状态冲突"
+  review:
+    validator: "scripts/validate_review.py"
+    rejects:
+      - "三名隔离 Agent 缺失或上下文不独立"
+      - "争议未证据闭合"
+      - "角色结论、裁判结论、最终结论或 executor_allowed 冲突"
+  release:
+    validator: "scripts/validate_release.py"
+    rejects:
+      - "测试活动未完成通过"
+      - "任一执行活动失败"
+      - "必测用例、覆盖义务、交互目标或类别未通过"
+      - "圈层、停止条件、运行时影响或可信度不满足发布要求"
 
-risk_layered_gate:
-  required_machine_artifacts:
-    - "代码影响分析.json"
-    - "测试策略.json"
-    - "执行证据.json"
-  reject_if:
-    - "scope_version 不一致"
-    - "发现平面不完整或仍阻塞"
-    - "搜索前沿未闭合"
-    - "独立复核存在未合并候选"
-    - "最终测试圈层不可复算"
-    - "语义 Change Atom 没有影响传播边"
-    - "必测影响节点没有必测覆盖义务"
-    - "必测覆盖义务没有选中用例"
-    - "策略圈层小于爆炸范围或硬触发器下限"
-    - "选中用例无独有覆盖且无冗余理由"
-    - "重复 fingerprint 或排除用例缺少理由"
-    - "full-cartesian 无关键硬触发器或明确依据"
-    - "运行时新影响未自适应扩圈"
-    - "证据、统计、可信度或报告结论不一致"
+decision_sources:
+  - "代码影响分析.json"
+  - "测试策略.json"
+  - "执行证据.json"
 
-combination_coverage_gate:
-  reject_if:
-    - "接口级全局 pairwise"
-    - "factor/level/constraint/group 引用无效"
-    - "不可达交互缺少约束、理由或证据"
-    - "必测有效交互覆盖率 < 100%"
-    - "必测决策规则覆盖率 < 100%"
-    - "coverage_proof 与独立复算不一致"
-    - "交互或规则通过结果缺少选中且通过的支撑用例"
-
-efficiency_gate:
-  reject_if:
-    - "候选/选中/执行计数不可复算"
-    - "请求、DB 或扩圈计数与执行事实不一致"
-    - "发布通过且无价值选中用例 > 0"
-
-quality_benchmark_gate:
-  metrics:
-    - "mutation_score"
-    - "false_reject_rate"
-    - "critical_escape_rate"
-  release_requires:
-    - "mutation_score >= manifest.minimum_mutation_score"
-    - "false_reject_rate <= manifest.maximum_false_reject_rate"
-    - "critical_escape_rate <= manifest.maximum_critical_escape_rate"
-
-release_gate:
-  campaign_status:
-    - "completed_pass"
-    - "completed_fail"
-    - "completed_blocked"
-  release_decision:
-    - "pass"
-    - "reject"
-  pass_requires:
-    - "test_campaign_status = completed_pass"
-    - "必测覆盖义务全部通过"
-    - "执行达到策略最大圈层"
-    - "无未解决关键影响或运行时新影响"
-    - "证据完整且报告一致"
-
-lifecycle_gate:
-  non_pass_required_sections:
-    - "失败项"
-    - "开发修复与复验计划"
-    - "阻塞解除计划"
-    - "闭环执行状态"
+generated_markdown_participates_in_decision: false

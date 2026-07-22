@@ -7,134 +7,84 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GLOBAL_REQUIRED_TERMS = [
-    "结构化路由影响分析",
-    "变更代码影响接口清单",
-    "风险驱动用例生成矩阵",
-    "断言计划",
-    "多角色评审",
-    "测试证据审计员",
-    "证据包",
-    "覆盖可信度",
-    "证据可信度",
-    "综合可信度",
-    "非通过闭环",
-]
-RISK_LAYERED_TERMS = [
-    "Change Atom",
-    "R0-R4",
-    "T0-T4",
-    "覆盖义务",
-    "scope_version",
-    "测试活动状态",
-    "发布决定",
-]
-COMBINATION_QUALITY_TERMS = [
-    "约束驱动的风险交互组",
-    "必测有效交互覆盖率",
-    "必测决策规则覆盖率",
-    "禁止接口级全局 pairwise",
-    "mutation_score",
-    "false_reject_rate",
-    "critical_escape_rate",
-    "efficiency_metrics",
-]
+FACT_TERMS = ["代码影响分析.json", "测试策略.json", "执行证据.json", "scope_version"]
+LAYER_TERMS = ["Contract", "Semantic", "Review", "Release"]
+REVIEW_TERMS = ["证据审计", "证伪", "独立裁判", "review_state", "executor_allowed"]
+EXECUTION_TERMS = ["exit_code", "category_results", "正常", "边界", "异常", "权限"]
+
 FILES = {
-    ROOT / "README.md": GLOBAL_REQUIRED_TERMS + RISK_LAYERED_TERMS + COMBINATION_QUALITY_TERMS,
-    ROOT / "docs" / "usage.md": GLOBAL_REQUIRED_TERMS + RISK_LAYERED_TERMS + COMBINATION_QUALITY_TERMS,
-    ROOT / "docs" / "architecture.md": GLOBAL_REQUIRED_TERMS + RISK_LAYERED_TERMS + COMBINATION_QUALITY_TERMS,
-    ROOT / "docs" / "release.md": GLOBAL_REQUIRED_TERMS + RISK_LAYERED_TERMS + COMBINATION_QUALITY_TERMS,
-    ROOT / ".codex-plugin" / "plugin.json": GLOBAL_REQUIRED_TERMS + RISK_LAYERED_TERMS + COMBINATION_QUALITY_TERMS,
-    ROOT / ".claude-plugin" / "plugin.json": RISK_LAYERED_TERMS + COMBINATION_QUALITY_TERMS,
-    ROOT / "skills" / "api-blackbox-tester" / "SKILL.md": GLOBAL_REQUIRED_TERMS + RISK_LAYERED_TERMS + COMBINATION_QUALITY_TERMS,
-    ROOT / "skills" / "api-blackbox-tester" / "agents" / "openai.yaml": GLOBAL_REQUIRED_TERMS + RISK_LAYERED_TERMS + COMBINATION_QUALITY_TERMS,
-    ROOT / "skills" / "api-blackbox-tester" / "references" / "artifact-contract.md": GLOBAL_REQUIRED_TERMS + RISK_LAYERED_TERMS + COMBINATION_QUALITY_TERMS,
-    ROOT / "skills" / "api-blackbox-tester" / "references" / "loop-state.md": ["scope_version", "测试活动状态", "发布决定"],
-    ROOT / "skills" / "api-blackbox-test-planner" / "SKILL.md": [
-        "结构化路由影响分析",
-        "变更代码影响接口清单",
-        "风险驱动用例生成矩阵",
-        "断言计划",
-        "证据采集计划",
-        "代码影响分析.json",
-        "测试策略.json",
-        "Change Atom",
-        "R0-R4",
-        "T0-T4",
-        "覆盖义务",
-        "最小充分用例集",
-        "约束驱动的风险交互组",
-        "必测有效交互覆盖率",
-        "必测决策规则覆盖率",
-        "禁止接口级全局 pairwise",
+    ROOT / "README.md": FACT_TERMS + LAYER_TERMS + REVIEW_TERMS,
+    ROOT / "docs" / "architecture.md": FACT_TERMS + REVIEW_TERMS,
+    ROOT / "docs" / "usage.md": ["validate_all.py"] + REVIEW_TERMS,
+    ROOT / "docs" / "release.md": FACT_TERMS + LAYER_TERMS + REVIEW_TERMS,
+    ROOT / ".codex-plugin" / "plugin.json": FACT_TERMS + LAYER_TERMS + REVIEW_TERMS[:-1],
+    ROOT / ".claude-plugin" / "plugin.json": FACT_TERMS + LAYER_TERMS + ["隔离 Agent"],
+    ROOT / "contracts" / "artifact_schema.yaml": ["artifacts:", "generated_views:", "gate_participation: false"],
+    ROOT / "contracts" / "gates.yaml": ["contract:", "semantic:", "review:", "release:"] + FACT_TERMS[:3],
+    ROOT / "contracts" / "review_roles.yaml": ["evidence_auditor", "claim_falsifier", "independent_judge", "executor_allowed"],
+    ROOT / "contracts" / "workflow.yaml": FACT_TERMS + ["gate_order", "contract", "semantic", "review", "release", "generated_view"],
+    ROOT / "skills" / "api-blackbox-tester" / "SKILL.md": FACT_TERMS + LAYER_TERMS + REVIEW_TERMS,
+    ROOT / "skills" / "api-blackbox-tester" / "references" / "artifact-contract.md": FACT_TERMS + LAYER_TERMS + REVIEW_TERMS + EXECUTION_TERMS,
+    ROOT / "skills" / "api-blackbox-test-reviewer" / "SKILL.md": REVIEW_TERMS + ["原子主张", "Markdown", "不参与"],
+    ROOT / "skills" / "api-blackbox-test-reviewer" / "references" / "review-template.md": ["review_state", "agent_id", "context_id", "executor_allowed"],
+    ROOT / "skills" / "api-blackbox-test-executor" / "SKILL.md": FACT_TERMS + ["review_state", "executor_allowed"] + EXECUTION_TERMS,
+    ROOT / "skills" / "api-blackbox-test-executor" / "references" / "execution-template.md": ["执行证据.json"] + EXECUTION_TERMS,
+    ROOT / "skills" / "api-blackbox-test-reporter" / "SKILL.md": FACT_TERMS + ["Markdown", "不参与门禁决策"],
+    ROOT / "commands" / "blackbox-review.md": REVIEW_TERMS + ["原子主张", "Markdown"],
+    ROOT / "commands" / "blackbox-report.md": ["三个 JSON", "Markdown", "发布决定"],
+}
+
+FORBIDDEN_PATTERNS = [
+    "五角色",
+    "五个角色",
+    "四角色",
+    "多角色评审",
+    "Markdown 与 JSON 冲突",
+    "scripts/validate_pass_gate.py",
+    "scripts/validate_lifecycle.py",
+]
+
+SCOPED_FORBIDDEN_PATTERNS = {
+    ROOT / "README.md": [
+        "评审通过或有条件通过",
+        "并写入 `测试方案.md`",
+        "并写入 `执行记录.md`",
+        "四个阶段是否仍按 `tests/【需求】_YYYYMMDD/阶段.md` 规则写入文件",
     ],
-    ROOT / "skills" / "api-blackbox-test-reviewer" / "SKILL.md": [
-        "结构化路由影响分析",
-        "变更代码影响接口清单",
-        "多角色评审",
-        "测试证据审计员",
-        "断言计划",
-        "证据包",
-        "代码影响分析.json",
-        "测试策略.json",
-        "覆盖完整性门禁",
-        "测试效率门禁",
-        "full-cartesian",
-        "必测有效交互覆盖率",
-        "必测决策规则覆盖率",
-        "禁止接口级全局 pairwise",
+    ROOT / "docs" / "architecture.md": ["已经通过或有条件通过"],
+    ROOT / "docs" / "usage.md": [
+        "通过或有条件通过",
+        "本阶段必须写入：\n\n```text\ntests/【需求】_YYYYMMDD/测试方案.md",
+        "本阶段必须写入：\n\n```text\ntests/【需求】_YYYYMMDD/测试用例评审.md",
+        "本阶段必须写入：\n\n```text\ntests/【需求】_YYYYMMDD/执行记录.md",
     ],
     ROOT / "skills" / "api-blackbox-test-executor" / "SKILL.md": [
-        "结构化路由分析工具",
-        "多角色评审",
-        "断言计划",
-        "证据采集计划",
-        "证据包",
-        "DB/副作用",
-        "执行证据.json",
-        "scope_version",
-        "自适应扩圈",
-        "interaction_results",
-        "efficiency_metrics",
+        "通过或有条件通过"
     ],
-    ROOT / "skills" / "api-blackbox-test-reporter" / "SKILL.md": [
-        "多角色评审",
-        "证据包",
-        "覆盖可信度",
-        "证据可信度",
-        "综合可信度",
-        "执行证据.json",
-        "测试活动状态",
-        "发布决定",
-        "必测有效交互覆盖率",
-        "必测决策规则覆盖率",
-        "efficiency_metrics",
+    ROOT / "skills" / "api-blackbox-tester" / "references" / "loop-state.md": [
+        "评审通过或有条件通过"
     ],
-    ROOT / "skills" / "api-blackbox-test-reviewer" / "references" / "review-template.md": ["覆盖完整性门禁", "测试效率门禁", "full-cartesian", "必测有效交互覆盖率", "必测决策规则覆盖率", "禁止接口级全局 pairwise"],
-    ROOT / "skills" / "api-blackbox-test-executor" / "references" / "execution-template.md": ["执行证据.json", "scope_version", "自适应扩圈", "interaction_results", "efficiency_metrics"],
-    ROOT / "skills" / "api-blackbox-test-reporter" / "references" / "report-template.md": ["执行证据.json", "测试活动状态", "发布决定", "必测有效交互覆盖率", "必测决策规则覆盖率", "efficiency_metrics"],
-    ROOT / "skills" / "api-blackbox-test-planner" / "agents" / "openai.yaml": ["R0-R4", "T0-T4", "覆盖义务", "最小充分用例集", "约束驱动的风险交互组", "禁止接口级全局 pairwise"],
-    ROOT / "skills" / "api-blackbox-test-reviewer" / "agents" / "openai.yaml": ["覆盖完整性门禁", "测试效率门禁", "必测有效交互覆盖率", "必测决策规则覆盖率", "禁止接口级全局 pairwise"],
-    ROOT / "skills" / "api-blackbox-test-executor" / "agents" / "openai.yaml": ["执行证据.json", "自适应扩圈", "interaction_results", "efficiency_metrics"],
-    ROOT / "skills" / "api-blackbox-test-reporter" / "agents" / "openai.yaml": ["测试活动状态", "发布决定", "必测有效交互覆盖率", "必测决策规则覆盖率", "efficiency_metrics"],
-    ROOT / "commands" / "blackbox.md": ["R0-R4", "T0-T4", "覆盖义务", "测试活动状态", "发布决定", "约束驱动的风险交互组", "必测有效交互覆盖率", "必测决策规则覆盖率", "efficiency_metrics"],
-    ROOT / "commands" / "blackbox-plan.md": ["Change Atom", "R0-R4", "T0-T4", "最小充分用例集", "约束驱动的风险交互组", "禁止接口级全局 pairwise"],
-    ROOT / "commands" / "blackbox-review.md": ["覆盖完整性门禁", "测试效率门禁", "必测有效交互覆盖率", "必测决策规则覆盖率", "禁止接口级全局 pairwise"],
-    ROOT / "commands" / "blackbox-exec.md": ["执行证据.json", "自适应扩圈", "interaction_results", "efficiency_metrics"],
-    ROOT / "commands" / "blackbox-report.md": ["测试活动状态", "发布决定", "必测有效交互覆盖率", "必测决策规则覆盖率", "efficiency_metrics"],
+    ROOT / "skills" / "api-blackbox-test-reporter" / "references" / "report-template.md": [
+        "资深测试工程师意见",
+        "资深产品经理意见",
+        "资深软件工程师意见",
+        "安全工程师意见",
+        "通过/有条件通过",
+    ],
+    ROOT / "commands" / "blackbox-plan.md": [
+        "写入 `测试方案.md`、`代码影响分析.json`、`测试策略.json`"
+    ],
+    ROOT / "commands" / "blackbox-exec.md": [
+        "到 `执行记录.md` 与 `执行证据.json`"
+    ],
+    ROOT / "contracts" / "terminology.yaml": ["有条件通过"],
 }
-FORBIDDEN_PATTERNS = [
-    "四角色",
-    "reporter，reporter",
-    "scripts/validate_test_artifacts.py 检查本契约",
-    "独立参数默认 pairwise",
-    "独立参数使用 pairwise",
-]
 
 
 def validate() -> list[str]:
     errors: list[str] = []
-    for path, required_terms in FILES.items():
+    for path in dict.fromkeys([*FILES, *SCOPED_FORBIDDEN_PATTERNS]):
+        required_terms = FILES.get(path, [])
         if not path.exists():
             errors.append(f"缺少文档/入口文件: {path.relative_to(ROOT)}")
             continue
@@ -143,6 +93,9 @@ def validate() -> list[str]:
             if term not in text:
                 errors.append(f"{path.relative_to(ROOT)} 缺少关键术语: {term}")
         for pattern in FORBIDDEN_PATTERNS:
+            if pattern in text:
+                errors.append(f"{path.relative_to(ROOT)} 存在旧口径: {pattern}")
+        for pattern in SCOPED_FORBIDDEN_PATTERNS.get(path, []):
             if pattern in text:
                 errors.append(f"{path.relative_to(ROOT)} 存在旧口径: {pattern}")
 
@@ -155,7 +108,9 @@ def validate() -> list[str]:
         errors.append(f"插件清单版本无法读取: {exc}")
     else:
         if codex_version != claude_version:
-            errors.append(f"双平台插件版本不一致: Codex={codex_version} Claude={claude_version}")
+            errors.append(
+                f"双平台插件版本不一致: Codex={codex_version} Claude={claude_version}"
+            )
         if codex_version != "0.10.0":
             errors.append(f"本次能力升级要求插件版本为 0.10.0: actual={codex_version}")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

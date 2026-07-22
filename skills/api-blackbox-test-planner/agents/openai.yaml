@@ -1,6 +1,6 @@
 interface:
   display_name: "风险分层测试方案规划"
   short_description: "按改动影响圈层输出最小充分测试方案"
-  default_prompt: "使用 $api-blackbox-test-planner 固定 analysis_baseline，完成八类 discovery_planes、impact_candidates、传播路径与 frontier_closure，把本次改动拆为 Change Atom，并形成可复算的 confirmed_max_ring、mandatory_search_ring、required_test_ring、R0-R4 和 T0-T4 策略；候选影响不直接等同必测节点或测试用例，把 required 节点转为覆盖义务；禁止接口级全局 pairwise，按约束驱动的风险交互组声明 factor、level、约束、必测交互、决策规则和覆盖证明，选择最小充分用例集；输出测试方案.md、代码影响分析.json、测试策略.json，scope_version 和用例 ID 必须一致。"
+  default_prompt: "使用 $api-blackbox-test-planner 固定 analysis_baseline，完成八类 discovery_planes、impact_candidates、传播路径与 frontier_closure，把本次改动拆为 Change Atom，并形成可复算的 confirmed_max_ring、mandatory_search_ring、required_test_ring、R0-R4 和 T0-T4 策略；候选影响不直接等同必测节点或测试用例，把 required 节点转为覆盖义务；禁止接口级全局 pairwise，按约束驱动的风险交互组声明 factor、level、约束、必测交互、决策规则和覆盖证明，选择最小充分用例集；写入代码影响分析.json、测试策略.json，测试方案.md 仅作可选生成视图，scope_version 和用例 ID 必须一致。"
 policy:
   allow_implicit_invocation: true

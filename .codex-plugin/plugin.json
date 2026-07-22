@@ -1,7 +1,7 @@
 {
   "name": "api-blackbox-tester",
   "version": "0.10.0",
-  "description": "用于编排接口黑盒测试全流程的 Codex 插件；支持 Change Atom、R0-R4、T0-T4、覆盖义务、约束组合、scope_version、最小充分用例、测试活动状态与发布决定，以及结构化路由影响分析、多角色评审、证据包、可信度门禁和非通过闭环。",
+  "description": "用于编排接口黑盒测试全流程的 Codex 插件；以三份 JSON 为唯一事实源，支持 Change Atom、R0-R4、T0-T4、约束组合、scope_version、三名隔离 Agent 评审及 Contract、Semantic、Review、Release 四层门禁。",
   "author": {
     "name": "xiu86",
     "url": "https://github.com/xiu86"
@@ -19,8 +19,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "接口黑盒测试助手",
-    "shortDescription": "编排接口黑盒测试的计划、多角色评审、执行证据和报告闭环",
-    "longDescription": "提供接口黑盒测试的阶段化能力：planner 把代码改动拆成 Change Atom，形成 R0-R4 影响圈层和 T0-T4 风险策略，输出结构化路由影响分析、变更代码影响接口清单、风险驱动用例生成矩阵、断言计划、覆盖义务和最小充分用例集；组合覆盖使用约束驱动的风险交互组，禁止接口级全局 pairwise，要求必测有效交互覆盖率与必测决策规则覆盖率均为 100%；reviewer 组织五角色多角色评审，执行覆盖完整性与测试效率门禁；executor 执行真实 HTTP/gRPC 请求，记录证据包、DB/副作用证据、interaction_results、efficiency_metrics 和自适应扩圈；reporter 从同一 scope_version 的机器事实源输出覆盖可信度、证据可信度、综合可信度、测试活动状态、发布决定、测试成果和非通过闭环。独立基准使用 mutation_score、false_reject_rate、critical_escape_rate 验证门禁质量。报告通过前必须运行分层自动门禁脚本。",
+    "shortDescription": "编排接口黑盒测试的机器事实、隔离评审、执行证据和四层门禁",
+    "longDescription": "planner 把代码改动拆成 Change Atom，形成 R0-R4 影响圈层、T0-T4 风险策略、覆盖义务和最小充分用例集；组合覆盖使用约束驱动的风险交互组，禁止接口级全局 pairwise，要求必测有效交互覆盖率与必测决策规则覆盖率均为 100%；reviewer 由证据审计、证伪、独立裁判三个隔离 Agent 审议原子主张并把争议状态写入 review_state；executor 记录每个接口的独立证据、活动 exit_code/status、正常/边界/异常/权限类别、DB/副作用、interaction_results 和 efficiency_metrics；代码影响分析.json、测试策略.json、执行证据.json 是唯一事实源，Markdown 仅生成视图。最终按 Contract、Semantic、Review、Release 四层门禁形成测试活动状态和发布决定，并以 mutation_score、false_reject_rate、critical_escape_rate 验证已声明逃逸。",
     "developerName": "xiu86",
     "category": "开发工具",
     "capabilities": [
@@ -57,14 +57,14 @@
       "决策规则覆盖",
       "执行效率度量",
       "变异质量基准",
-      "多角色评审",
-      "测试证据审计员",
+      "三名隔离 Agent 评审",
+      "原子主张证伪",
       "证据包",
       "非通过闭环"
     ],
     "defaultPrompt": [
       "使用 $api-blackbox-tester 基于需求、技术方案和代码变更，优先选择当前项目可用的结构化路由分析工具输出结构化路由影响分析，再输出变更代码影响接口清单、风险驱动用例、断言计划和证据采集计划。",
-      "使用 $api-blackbox-tester 对接口黑盒测试方案进行多角色评审，包含测试证据审计员，并判断是否允许执行。",
+      "使用 $api-blackbox-tester 创建证据审计、证伪、独立裁判三个隔离 Agent，闭合争议并判断是否允许执行。",
       "使用 $api-blackbox-tester 执行真实接口请求，记录断言执行记录、证据包、DB/副作用证据和跨接口一致性证据。",
       "使用 $api-blackbox-tester 输出覆盖可信度、证据可信度、综合可信度、非通过闭环和最终测试报告。"
     ],

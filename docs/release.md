@@ -22,7 +22,7 @@
 
 质量基准必须满足 manifest 阈值：`mutation_score` 不低于下限、`false_reject_rate` 不高于上限、`critical_escape_rate` 为 0。公开基准只证明内置合成样本和变异算子的门禁行为，不能据此宣称已经完成真实项目验证。
 
-既有结构化路由影响分析、变更代码影响接口清单、风险驱动用例生成矩阵、断言计划、多角色评审、测试证据审计员、证据包、覆盖可信度、证据可信度、综合可信度和非通过闭环能力必须继续通过同步校验。
+三份 JSON 是唯一门禁事实源；Markdown 仅生成视图。发布检查固定执行 Contract、Semantic、Review、Release 四层，并覆盖深层 Schema、统一 `scope_version`、隔离评审、活动失败和最终放行一致性。
 
 ## 发布检查清单
 
@@ -31,17 +31,13 @@
 3. 检查所有变更过的 `SKILL.md` front matter 是否准确。
 4. 检查所有变更过的 `agents/openai.yaml` 中的提示词和依赖声明是否一致。
 5. 验证四阶段交付物仍然可以衔接：
-   - planner 输出 `测试方案.md`、`代码影响分析.json` 和 `测试策略.json`，包含 Change Atom、八类发现平面、候选影响、搜索前沿闭合、R0-R4、T0-T4、三个范围值、硬触发器、覆盖义务和最小充分用例集。
-   - reviewer 同时执行覆盖完整性门禁与测试效率门禁，完成独立二次发现、候选对账、最终测试圈层复算和有效交互/决策规则复算，并由五角色输出多角色评审结论。
-   - executor 输出 `执行记录.md` 和 `执行证据.json`，记录当前 `scope_version` 的请求、断言、DB/副作用、义务结果、`interaction_results`、`efficiency_metrics`、计划影响图/实际观察结果对照和自适应扩圈。
-   - reporter 输出有界完整性指标、测试活动状态和发布决定，且能引用同一范围的规划与执行事实。
+   - planner 写入 `代码影响分析.json` 和 `测试策略.json`，包含 Change Atom、八类发现平面、候选影响、搜索前沿闭合、R0-R4、T0-T4、三个范围值、硬触发器、覆盖义务和最小充分用例集。
+   - reviewer 使用证据审计、证伪、独立裁判三个隔离 Agent，把稳定争议状态、最终结论和 `executor_allowed` 写入 `测试策略.json.review_state`。
+   - executor 写入 `执行证据.json`，记录当前 `scope_version` 的请求、活动退出码、断言、DB/副作用、类别结果、义务结果、`interaction_results`、`efficiency_metrics` 和自适应扩圈。
+   - reporter 从同一范围的三份 JSON 生成有界完整性、测试活动状态和发布决定视图。
    - reporter 通过结论前执行自动门禁脚本，并输出覆盖可信度、证据可信度和综合可信度。
    - reporter 非通过结论输出根因分析、解决建议、责任阶段、复验范围和发布拒绝原因，开发修复由对应开发流程处理。
-6. 验证四个阶段都明确写入对应文件：
-   - `tests/【需求】_YYYYMMDD/测试方案.md`
-   - `tests/【需求】_YYYYMMDD/测试用例评审.md`
-   - `tests/【需求】_YYYYMMDD/执行记录.md`
-   - `tests/【需求】_YYYYMMDD/测试报告.md`
+6. 验证三个权威 JSON 已写入同一目录；四个 Markdown 视图可按需生成，但不参与门禁。
 7. 确认 README 和 docs 已描述新的行为。
 8. 分别验证 Codex 和 Claude Code 插件清单，再按目标平台的插件分发方式打包或发布。
 9. 运行 `python3 scripts/validate_docs_sync.py`，确认双平台版本、README 徽章、Claude commands、MCP HTTP 配置和风险分层术语一致。
@@ -62,4 +58,4 @@
 
 如果 reporter 对失败、部分通过、阻塞或剩余风险没有输出根因分析、解决建议和复验范围，则不应发布。
 
-如果任一阶段只在对话中输出结果、没有写入对应 Markdown 文件，也不应发布。
+如果任一阶段只在对话或 Markdown 中输出结果、没有写入对应权威 JSON，也不应发布。

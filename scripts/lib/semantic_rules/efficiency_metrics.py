@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+"""Efficiency-metric semantic rules."""
 from __future__ import annotations
 
 import sys

@@ -23,7 +23,7 @@ v0.10 在 Change Atom、R0-R4 爆炸范围、T0-T4、硬触发器和覆盖义务
 
 防漏测口径是必测有效交互覆盖率和必测决策规则覆盖率均为 100%，而不是覆盖所有原始参数二元组合。防过测口径是每个选中用例必须提供独有覆盖增益或高风险冗余依据，并用 `efficiency_metrics` 记录候选、选中、执行、缩减率及时间/Token/工具成本。独立质量基准以 `mutation_score`、`false_reject_rate`、`critical_escape_rate` 持续验证门禁的检出、误杀和关键逃逸。
 
-同一测试目录使用三个机器事实源：`代码影响分析.json`、`测试策略.json`、`执行证据.json`。它们通过 `scope_version` 绑定；运行时发现新影响必须自适应扩圈并升级范围版本。Markdown 只做人类视图，测试活动状态和发布决定由机器事实及门禁推导。
+同一测试目录只使用三个门禁事实源：`代码影响分析.json`、`测试策略.json`、`执行证据.json`。它们通过 `scope_version` 绑定；运行时发现新影响必须自适应扩圈并升级范围版本。Markdown 只由机器事实生成，修改或缺失不参与门禁决策。
 
 ## 功能组成
 
@@ -32,9 +32,9 @@ v0.10 在 Change Atom、R0-R4 爆炸范围、T0-T4、硬触发器和覆盖义务
 | Skill | 作用 |
 | --- | --- |
 | `api-blackbox-tester` | 统一入口，根据用户意图选择并串联四个测试阶段；报告非通过时按共享闭环状态机继续修复、验证、复验和再报告。 |
-| `api-blackbox-test-planner` | 输出编码前或执行前的接口黑盒测试方案，优先使用当前项目可用的结构化路由分析工具生成结构化路由影响分析；没有可用工具时退回代码 diff、路由定义、API 文档、代码搜索和 Agent 推理。方案包含变更代码影响接口清单、风险驱动用例生成矩阵、断言计划、证据采集计划、影响范围初判、业务场景拆解、场景 x 边界/异常覆盖矩阵、字段语义矩阵和编排链路，并写入 `测试方案.md`。 |
-| `api-blackbox-test-reviewer` | 由资深测试工程师、资深产品经理、资深软件工程师、安全工程师、测试证据审计员进行多角色评审，覆盖测试用例、业务场景拆解、变更代码影响接口清单、断言计划、证据包要求和场景边界覆盖；使用独立评审模板输出评分、门禁结论和退回项，并写入 `测试用例评审.md`。 |
-| `api-blackbox-test-executor` | 执行真实接口请求，使用 [`db-mcp`](https://github.com/xiu86/db-mcp) 准备或校验数据；按执行模板记录请求、断言执行记录、证据包、矩阵回填、场景边界覆盖回填、跨接口一致性、编排链路和 DB 验证，并写入 `执行记录.md`。 |
+| `api-blackbox-test-planner` | 输出编码前或执行前的接口黑盒测试方案，优先使用当前项目可用的结构化路由分析工具生成结构化路由影响分析；没有可用工具时退回代码 diff、路由定义、API 文档、代码搜索和 Agent 推理。方案写入 `代码影响分析.json` 与 `测试策略.json`；`测试方案.md` 是可选生成视图。 |
+| `api-blackbox-test-reviewer` | 把重大结论拆为原子主张，由证据审计、证伪、独立裁判三个隔离 Agent 核验，使用稳定争议 ID 保存状态，并把最终结论与 `executor_allowed` 写入 `测试策略.json.review_state`。 |
+| `api-blackbox-test-executor` | 执行真实接口请求，使用 [`db-mcp`](https://github.com/xiu86/db-mcp) 准备或校验数据；请求、断言、DB/副作用和执行状态写入 `执行证据.json`，`执行记录.md` 是可选生成视图。 |
 | `api-blackbox-test-reporter` | 汇总方案、评审结论和执行证据，输出用例汇总、测试成果汇报、覆盖率、业务场景覆盖、覆盖可信度、证据可信度、综合可信度、根因分析、解决建议、非通过闭环状态、复验计划、风险和发布建议，写入 `测试报告.md` 并在终端同步摘要。 |
 
 ## 快速开始
@@ -79,8 +79,8 @@ claude mcp add --transport http db-mcp http://127.0.0.1:8080/mcp
 ## 标准流程
 
 1. 使用 `api-blackbox-test-planner` 分析需求、技术方案、本次代码变更和项目上下文，优先选择当前项目可用的结构化路由分析工具，不限定具体工具；没有可用工具时退回代码 diff、路由定义、API 文档、代码搜索和 Agent 推理。随后把变更文件/符号映射到直接影响接口、间接受影响接口、逻辑类似接口和编排链路，再输出测试范围、直接影响、潜在扩散影响、证据来源、置信度、业务场景拆解和场景边界覆盖。
-2. 使用 `api-blackbox-test-reviewer` 组织多角色评审测试用例、变更代码影响接口清单、业务场景、数据计划、边界测试、安全测试和接口编排链路；低置信度影响项必须继续核实或补证，影响点关联接口未纳入测试范围且无豁免依据时不得通过。
-3. 评审通过或有条件通过后，使用 `api-blackbox-test-executor` 执行真实 HTTP 或 gRPC 请求；执行前如果发现直接影响或扩散影响未覆盖，关键缺口回 planner，非关键补证项回 reviewer。
+2. 使用 `api-blackbox-test-reviewer` 创建三个隔离 Agent，独立核验证据、证伪原子主张并由裁判复查决定性证据；争议未闭合、角色或 executor 许可冲突时不得执行。
+3. 只有 `final_verdict=pass` 且 `executor_allowed=true` 时，使用 `api-blackbox-test-executor` 执行真实 HTTP 或 gRPC 请求；执行前发现范围缺口时回 planner/reviewer 补证并重新评审。
 4. 将 planner 输出、reviewer 结论和 executor 证据提供给 `api-blackbox-test-reporter`。
 5. reporter 独立输出测试活动状态和发布决定：活动可完成为通过、失败或阻塞；只有全部发布门禁通过才允许发布。
 6. 非通过报告给出根因、责任阶段和复验范围。
@@ -89,14 +89,14 @@ claude mcp add --transport http db-mcp http://127.0.0.1:8080/mcp
 
 - `api-blackbox-tester` 和 `api-blackbox-test-reporter` 共用 `skills/api-blackbox-tester/references/loop-state.md`，统一闭环状态机和最新 artifact 判定算法。
 - 测试活动完成与发布放行分离：`TEST_CAMPAIGN_COMPLETED_FAIL/BLOCKED` 是合法活动终态，但发布决定必须为 `RELEASE_REJECT`；只有满足停止条件时才是 `TEST_CAMPAIGN_COMPLETED_PASS + RELEASE_PASS`。
-- `api-blackbox-test-reviewer` 使用 `skills/api-blackbox-test-reviewer/references/review-template.md` 维护评分模型、Must Pass、Reject If 和完整评审输出模板。
+- `api-blackbox-test-reviewer` 使用 `skills/api-blackbox-test-reviewer/references/review-template.md` 生成隔离角色与争议状态的人类阅读视图。
 - `api-blackbox-test-executor` 使用 `skills/api-blackbox-test-executor/references/execution-template.md` 维护执行记录模板。
 - `api-blackbox-test-reporter` 使用 `skills/api-blackbox-test-reporter/references/report-template.md` 维护报告模板。
 - reporter 写入报告前必须运行分层自动门禁脚本；写入后必须在终端同步输出报告路径、用例汇总、测试成果汇报、未通过根因、覆盖率摘要、覆盖可信度、证据可信度和综合可信度、最终结论、下一步动作和剩余风险，且与报告内容一致。
 
 ## 文件输出规范
 
-四个阶段必须生成对应 Markdown 文件和机器事实源，默认保存在项目根目录：
+三个机器事实源必须写入同一需求目录；四个 Markdown 文件是可选生成视图：
 
 ```text
 tests/【需求】_YYYYMMDD/测试方案.md
@@ -111,7 +111,7 @@ tests/【需求】_YYYYMMDD/执行证据.json
 - `【需求】` 使用用户需求的简短标题；未提供时由 Skill 根据需求内容提炼。
 - `YYYYMMDD` 使用执行当天日期，例如 `20260428`。
 - 同一需求的 planner、reviewer、executor、reporter 必须复用同一个目录。
-- 每个阶段完成后必须在回复中说明已写入的文件路径。
+- 每个阶段完成后必须在回复中说明已写入的权威 JSON；生成 Markdown 时同时说明视图路径。
 
 ## 使用要求
 
@@ -154,7 +154,7 @@ tests/【需求】_YYYYMMDD/执行证据.json
 
 ## 质量门禁
 
-插件使用 `contracts/` 定义工作流、artifact、评审角色、证据包和门禁规则；使用 `scripts/validate_all.py` 执行结构、结构化路由影响分析、约束组合覆盖、执行效率、内容、多角色评审、追踪、证据、通过门禁和非通过闭环校验。报告结论为通过前，覆盖可信度和证据可信度都必须满足门禁要求。
+插件使用 `contracts/` 定义三份机器事实、隔离评审和门禁规则；`scripts/validate_all.py` 固定执行 Contract、Semantic、Review、Release 四层校验。报告结论为通过前，深层 Schema、`scope_version`、语义可复算、争议闭合、执行活动和发布条件必须全部通过。
 
 `scripts/run_quality_benchmark.py benchmarks/manifest.json` 在临时副本上运行通用变异。公开基准只验证内置合成样本和变异算子的门禁行为，不能据此宣称已经完成真实项目验证。
 
@@ -168,7 +168,7 @@ tests/【需求】_YYYYMMDD/执行证据.json
 2. 对应 `agents/openai.yaml` 的默认提示词和依赖声明是否同步。
 3. 面向用户的行为变化是否已经更新 README 或 docs。
 4. planner -> reviewer -> executor -> reporter 的交付物是否仍能衔接。
-5. 四个阶段是否仍按 `tests/【需求】_YYYYMMDD/阶段.md` 规则写入文件。
+5. 三份权威 JSON 是否仍写入同一需求目录，Markdown 是否只作为按需生成视图。
 
 ## 许可证
 

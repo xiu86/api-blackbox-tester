@@ -9,12 +9,12 @@ description: 作为接口黑盒测试插件的统一编排入口使用。当用�
 
 在 `planner -> reviewer -> executor -> reporter` 四阶段中，以“影响覆盖完整、测试集合最小充分、证据真实一致”为核心完成接口黑盒测试。必须同时防止漏测和过度测试，不能用用例数量代替风险覆盖。
 
-既有质量对象继续保留：结构化路由影响分析、变更代码影响接口清单、风险驱动用例生成矩阵、断言计划、测试证据审计员和非通过闭环都必须映射到新的机器事实源与覆盖义务。
+既有质量对象继续保留：结构化路由影响分析、变更代码影响接口清单、风险驱动用例生成矩阵、断言计划、证据审计和非通过闭环都必须映射到新的机器事实源与覆盖义务。
 
 ## 阶段选择
 
 - `api-blackbox-test-planner`：把代码改动拆为 Change Atom，形成影响图、R0-R4 圈层、爆炸范围、T0-T4 策略、硬触发器、覆盖义务和最小充分用例集。
-- `api-blackbox-test-reviewer`：由五角色多角色评审执行覆盖完整性门禁和测试效率门禁；通过或有条件通过后才允许执行。
+- `api-blackbox-test-reviewer`：由证据审计、证伪、独立裁判三个隔离 Agent 审议原子主张，并把争议状态和 executor 许可写入 `测试策略.json.review_state`。
 - `api-blackbox-test-executor`：执行当前 `scope_version` 选中的真实 HTTP/gRPC 用例，记录请求、断言、证据包、DB/副作用和自适应扩圈事实。
 - `api-blackbox-test-reporter`：从机器事实源推导覆盖可信度、证据可信度、综合可信度、测试活动状态和发布决定。
 
@@ -25,10 +25,10 @@ description: 作为接口黑盒测试插件的统一编排入口使用。当用�
 同一 `tests/【需求】_YYYYMMDD/` 目录必须包含：
 
 - `代码影响分析.json`：Change Atom、影响节点/传播边、R0-R4、爆炸半径和未解决影响。
-- `测试策略.json`：T0-T4、最大圈层、硬触发器、覆盖义务、约束驱动的风险交互组、候选/选中/排除用例、覆盖证明和停止条件。
-- `执行证据.json`：请求、断言、DB 校验、义务与 `interaction_results`、`efficiency_metrics`、扩圈事件、测试活动状态、发布决定、报告数字和可信度。
+- `测试策略.json`：T0-T4、最大圈层、硬触发器、覆盖义务、正常/边界/异常/权限类别、约束驱动的风险交互组、候选/选中/排除用例、覆盖证明、停止条件和 `review_state`。
+- `执行证据.json`：请求、活动退出码与状态、断言、DB 校验、类别结果、义务与 `interaction_results`、`efficiency_metrics`、扩圈事件、测试活动状态、发布决定、报告数字和可信度。
 
-三个 JSON 是权威事实源，必须使用相同 `scope_version`；四个 Markdown 文件是人类可读视图。范围变化或运行时扩圈必须递增 `scope_version`，旧证据不得为新范围背书。
+三个 JSON 是唯一权威事实源，必须使用相同 `scope_version`；四个 Markdown 文件只能由 JSON 生成，修改、缺失或冲突都不参与门禁决策。范围变化或运行时扩圈必须递增 `scope_version`，旧证据不得为新范围背书。
 
 风险识别采用有界完整性，不承诺**绝对不存在未知影响**。它只能证明在声明的系统边界、依赖模型和证据范围内闭合：变更基线完整映射，八类发现平面已完成或有证据地不适用，候选影响全部处置，适用搜索前沿已闭合，并通过独立二次发现完成对账。任何边界、工具、证据或运行时事实变化都会使原结论失效并触发新 `scope_version`。
 
@@ -67,14 +67,16 @@ description: 作为接口黑盒测试插件的统一编排入口使用。当用�
 
 独立质量基准使用 `mutation_score`、`false_reject_rate` 和 `critical_escape_rate` 衡量门禁的检出、误杀与关键逃逸。内置合成样本只验证已声明变异算子的门禁行为，不能替代真实项目验证。
 
-## 阶段 Artifact
+## 四层门禁与阶段 Artifact
 
-- planner：`测试方案.md`、`代码影响分析.json`、`测试策略.json`。
-- reviewer：`测试用例评审.md`，并校验当前版本的两个规划 JSON。
-- executor：`执行记录.md`、`执行证据.json`。
-- reporter：`测试报告.md`，运行 `scripts/validate_all.py`；兼容入口仅代理同一门禁。
+`scripts/validate_all.py` 固定按 `Contract -> Semantic -> Review -> Release` 执行。Contract 负责三份事实源、深层 Schema 和 `scope_version`；Semantic 负责影响、选择、类别、证据、活动和效率可复算；Review 负责三名隔离 Agent 与争议闭合；Release 负责最终放行。
 
-所有阶段必须复用同一需求目录和 ID。Markdown 与 JSON 冲突、证据引用不存在、报告数字无法由执行事实推导或可信度不一致时，门禁必须失败。
+- planner：写入 `代码影响分析.json`、`测试策略.json`；`测试方案.md` 是生成视图。
+- reviewer：写入 `测试策略.json.review_state`；`测试用例评审.md` 是生成视图。
+- executor：在 `executor_allowed=true` 后写入 `执行证据.json`；`执行记录.md` 是生成视图。
+- reporter：从三份 JSON 生成 `测试报告.md`，并运行 `scripts/validate_all.py`。
+
+所有阶段必须复用同一需求目录和 ID。门禁只读取三份 JSON；证据引用、报告数字、活动退出码和可信度必须能由机器事实复算。
 
 ## 测试活动与发布决定
 
@@ -91,7 +93,7 @@ description: 作为接口黑盒测试插件的统一编排入口使用。当用�
 
 ```text
 使用 $api-blackbox-test-planner 输出影响圈层和最小充分测试方案。
-使用 $api-blackbox-test-reviewer 评审覆盖完整性与测试效率。
+使用 $api-blackbox-test-reviewer 由三个隔离 Agent 审议原子主张并闭合争议。
 使用 $api-blackbox-test-executor 执行当前 scope_version 的真实请求并记录机器证据。
 使用 $api-blackbox-test-reporter 输出测试活动状态、发布决定和覆盖可信度报告。
 ```

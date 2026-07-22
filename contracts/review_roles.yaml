@@ -1,40 +1,29 @@
 roles:
-  "资深测试工程师":
-    required_focus:
-      - "业务场景拆解"
-      - "边界/异常覆盖"
-      - "矩阵单元用例和断言"
-      - "Happy Path 偏置"
-      - "必测有效交互覆盖率"
-  "资深产品经理":
-    required_focus:
-      - "需求覆盖"
-      - "用户流程"
-      - "字段语义"
-      - "历史兼容"
-  "资深软件工程师":
-    required_focus:
-      - "变更代码影响接口清单"
-      - "接口契约"
-      - "DB/副作用"
-      - "幂等/并发"
-  "安全工程师":
-    required_focus:
-      - "鉴权"
-      - "权限/IDOR"
-      - "租户隔离"
-      - "注入/敏感信息"
-  "测试证据审计员":
-    required_focus:
-      - "证据包"
-      - "断言证据"
-      - "DB/副作用证据"
-      - "阻塞补救证据"
-      - "必测决策规则覆盖率"
-      - "efficiency_metrics 可复算性"
+  evidence_auditor:
+    purpose: "独立核验原始材料、可复算事实和决定性证据"
+  claim_falsifier:
+    purpose: "逐主张寻找反例、替代解释和可证伪路径，允许结论成立"
+  independent_judge:
+    purpose: "重新检查决定性证据并裁决事实、推理、风险和最终决定"
 
-reject_if:
-  - "任一角色存在未解决阻塞项"
-  - "资深软件工程师未完成变更影响接口评估"
-  - "安全工程师未完成受保护接口安全评估"
-  - "测试证据审计员指出核心用例缺少证据路径或 DB 断言"
+isolation_requirements:
+  - "三个不同 agent_id"
+  - "三个不同 context_id"
+  - "独立形成初始判断后再进行交叉质询"
+
+dispute_states:
+  active:
+    - "open"
+    - "responded"
+    - "needs_evidence"
+    - "partially_resolved"
+  terminal:
+    - "supports_report"
+    - "overturns_report"
+    - "unresolved"
+
+pass_requires:
+  - "三名角色 decision 均为 pass"
+  - "所有争议 status 均为 supports_report"
+  - "independent_judge 与 final_verdict 一致"
+  - "final_verdict 为 pass 且 executor_allowed 为 true"

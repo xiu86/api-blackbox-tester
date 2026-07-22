@@ -50,7 +50,7 @@ Claude Code 用户可用 `/blackbox` 达到相同效果。
 | 需求 | Skill |
 | --- | --- |
 | 结构化路由影响分析、变更代码影响接口清单、测试范围、业务场景拆解、用例、边界测试、安全测试、接口编排方案 | `$api-blackbox-test-planner` |
-| 多角色评审、变更影响接口覆盖核对、证据包要求、执行前门禁、退回 planner 完善意见 | `$api-blackbox-test-reviewer` |
+| 原子主张审议、证据审计、证伪、独立裁判、争议状态和 executor 许可 | `$api-blackbox-test-reviewer` |
 | 真实 HTTP/gRPC 执行、curl 证据、数据库校验 | `$api-blackbox-test-executor` |
 | 用例汇总、测试成果汇报、覆盖率、测试结论、失败汇总、发布建议 | `$api-blackbox-test-reporter` |
 
@@ -83,10 +83,12 @@ planner 应输出：
 - 补充验证项。
 - 性能测试评估与建议。
 
-本阶段必须写入：
+本阶段必须写入两份权威机器事实；Markdown 为可选生成视图：
 
 ```text
-tests/【需求】_YYYYMMDD/测试方案.md
+tests/【需求】_YYYYMMDD/代码影响分析.json
+tests/【需求】_YYYYMMDD/测试策略.json
+tests/【需求】_YYYYMMDD/测试方案.md  # 可选生成视图
 ```
 
 ## 阶段二：测试用例评审
@@ -99,22 +101,17 @@ tests/【需求】_YYYYMMDD/测试方案.md
 <粘贴 planner 输出>
 ```
 
-reviewer 由五个角色分别提出意见：
+reviewer 只由证据审计 Agent、证伪 Agent、独立裁判 Agent 三个上下文隔离的角色完成。
 
-- 资深测试工程师。
-- 资深产品经理。
-- 资深软件工程师。
-- 安全工程师。
-- 测试证据审计员。
-
-reviewer 必须先输出多角色评审结论矩阵和各角色独立意见，再进行小组讨论博弈，最终给出一致结论：通过、有条件通过、不通过或阻塞。reviewer 还必须基于同一基线做独立二次发现，区分 `secondary_discovery_gap`、`cross_source_disagreement`，并要求 `unmerged_candidate_ids` 为空。只有通过或有条件通过才允许进入 executor；不通过时必须退回 planner 完善测试方案后重新评审。
+reviewer 必须先拆分原子主张，让证据审计与证伪 Agent 在隔离上下文中独立形成先验判断，再围绕稳定争议 ID 交叉质询；独立裁判必须亲自复核决定性证据。角色、争议、最终结论和 `executor_allowed` 写入 `测试策略.json.review_state`。只有 Review 层通过且 `executor_allowed=true` 才能进入 executor。
 
 reviewer 会按风险分级做变更代码影响接口清单评审、业务场景拆解评审、场景 x 边界/异常覆盖矩阵评审、覆盖矩阵、需求追踪、可执行性 preflight、安全建模、证据包完整性和 Anti-Happy-Path 检测。影响点关联到接口、回调、消息入口、前后置接口或逻辑类似接口时，必须确认该接口已经纳入测试范围、矩阵、跨接口一致性用例或编排链路；未纳入且无明确豁免依据时不得通过。核心、写入、鉴权、敏感数据等高风险接口会触发更严格门禁；低风险接口允许说明不适用或豁免原因，避免机械套用固定配额。
 
-本阶段必须写入：
+本阶段必须更新权威评审事实；Markdown 为可选生成视图：
 
 ```text
-tests/【需求】_YYYYMMDD/测试用例评审.md
+tests/【需求】_YYYYMMDD/测试策略.json  # 更新 review_state
+tests/【需求】_YYYYMMDD/测试用例评审.md  # 可选生成视图
 ```
 
 ## 阶段三：执行验证
@@ -138,7 +135,7 @@ executor 需要以下信息：
 - 必需的 token 或凭证。
 - 需要数据库准备或校验时的数据库实例信息。
 - 创建或复用测试数据的方式。
-- 测试用例评审结果为通过或有条件通过。
+- `测试策略.json.review_state` 满足 `final_verdict=pass` 且 `executor_allowed=true`。
 
 executor 应记录：
 
@@ -154,10 +151,11 @@ executor 应记录：
 - 编排链路步骤、提取字段和传递值。
 - 失败、阻塞、跳过和清理状态。
 
-本阶段必须写入：
+本阶段必须写入权威执行事实；Markdown 为可选生成视图：
 
 ```text
-tests/【需求】_YYYYMMDD/执行记录.md
+tests/【需求】_YYYYMMDD/执行证据.json
+tests/【需求】_YYYYMMDD/执行记录.md  # 可选生成视图
 ```
 
 ## 阶段四：测试报告
@@ -181,13 +179,10 @@ reporter 必须基于真实执行证据给出最终结论。缺少实际请求�
 
 如果 reporter 结论不是通过，报告必须列出根因、解决建议、责任阶段、复验范围和发布拒绝原因。测试活动状态可为 `TEST_CAMPAIGN_COMPLETED_FAIL` 或 `TEST_CAMPAIGN_COMPLETED_BLOCKED`，发布决定必须为 `RELEASE_REJECT`。开发修复由对应开发流程处理。
 
-本阶段必须写入：
+本阶段从三份权威 JSON 生成可选的人类阅读视图：
 
 ```text
 tests/【需求】_YYYYMMDD/测试报告.md
-tests/【需求】_YYYYMMDD/代码影响分析.json
-tests/【需求】_YYYYMMDD/测试策略.json
-tests/【需求】_YYYYMMDD/执行证据.json
 ```
 
 ## 文件输出规范
@@ -204,7 +199,7 @@ tests/【需求】_YYYYMMDD/
 - `YYYYMMDD` 使用执行当天日期，例如 `20260428`；如果用户明确指定日期，以用户指定日期为准。
 - 文件名中的 `/`、空格、冒号、引号等不适合作为路径的字符应替换为 `_`。
 - executor 和 reporter 应优先复用前序阶段已经创建的目录。
-- reviewer 必须复用 planner 目录；executor 必须复用通过或有条件通过的 reviewer 目录。
+- reviewer 必须复用 planner 目录；executor 只能复用 `final_verdict=pass` 且 `executor_allowed=true` 的 reviewer 目录。
 - 每个阶段完成后，回复中必须给出对应文件路径。
 
 ## 证据记录建议

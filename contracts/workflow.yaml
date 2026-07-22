@@ -1,64 +1,30 @@
+facts:
+  impact: "代码影响分析.json"
+  policy: "测试策略.json"
+  execution: "执行证据.json"
+
 stages:
   planner:
-    artifact: "测试方案.md"
-    machine_artifacts:
-      - "代码影响分析.json"
-      - "测试策略.json"
-    required_policy_facts:
-      - "约束驱动的风险交互组"
-      - "必测有效交互"
-      - "必测决策规则"
-      - "coverage_proof"
+    writes: ["代码影响分析.json", "测试策略.json"]
     next: reviewer
   reviewer:
-    artifact: "测试用例评审.md"
-    requires: planner
+    writes: ["测试策略.json#review_state"]
+    requires_roles: ["evidence_auditor", "claim_falsifier", "independent_judge"]
     next: executor
   executor:
-    artifact: "执行记录.md"
-    machine_artifacts:
-      - "执行证据.json"
-    required_execution_facts:
-      - "interaction_results"
-      - "efficiency_metrics"
-    requires: reviewer
+    requires: "测试策略.json#review_state.executor_allowed=true"
+    writes: ["执行证据.json"]
     next: reporter
   reporter:
-    artifact: "测试报告.md"
-    requires: executor
+    reads: ["代码影响分析.json", "测试策略.json", "执行证据.json"]
+    writes_generated_views: ["测试方案.md", "测试用例评审.md", "执行记录.md", "测试报告.md"]
 
-review_results:
-  pass:
-    - "通过"
-    - "有条件通过"
-  fail:
-    - "不通过"
-    - "阻塞"
-
-report_conclusions:
-  pass: "通过"
-  fail: "失败"
-  partial: "部分通过"
-  blocked: "阻塞"
-
-test_campaign_status:
-  pass: "completed_pass"
-  fail: "completed_fail"
-  blocked: "completed_blocked"
-
-release_decision:
-  pass: "pass"
-  reject: "reject"
+gate_order: ["contract", "semantic", "review", "release"]
 
 scope:
   version_field: "scope_version"
-  increment_on:
-    - "影响范围变化"
-    - "运行时新影响"
-    - "自适应扩圈"
+  increment_on: ["影响范围变化", "运行时新影响", "自适应扩圈"]
 
-fallbacks:
-  missing_planner_scope: planner
-  missing_review_gate: reviewer
-  missing_execution_evidence: executor
-  non_pass_report: reporter
+markdown:
+  role: "generated_view"
+  participates_in_gate_decision: false

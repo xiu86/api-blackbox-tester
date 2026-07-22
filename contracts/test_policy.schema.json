@@ -4,13 +4,18 @@
   "title": "约束驱动风险圈层测试策略事实源",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "scope_version", "policy_tier", "max_ring", "hard_triggers", "combination_model", "coverage_obligations", "candidate_cases", "excluded_cases", "stop_conditions"],
+  "required": ["schema_version", "scope_version", "policy_tier", "max_ring", "hard_triggers", "required_categories", "combination_model", "coverage_obligations", "candidate_cases", "excluded_cases", "stop_conditions", "review_state"],
   "properties": {
     "schema_version": {"const": 2},
     "scope_version": {"type": "integer", "minimum": 1},
     "policy_tier": {"enum": ["T0", "T1", "T2", "T3", "T4"]},
     "max_ring": {"enum": ["R0", "R1", "R2", "R3", "R4"]},
     "hard_triggers": {"type": "array", "items": {"type": "string"}},
+    "required_categories": {
+      "type": "array",
+      "minItems": 4,
+      "items": {"enum": ["normal", "boundary", "exception", "permission"]}
+    },
     "combination_model": {
       "type": "object",
       "required": ["factors", "constraints", "interaction_groups", "required_interactions", "decision_rules", "excluded_interactions", "coverage_proof"],
@@ -79,7 +84,14 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "fingerprint", "obligation_ids", "factor_levels", "interaction_ids", "decision_rule_ids", "estimated_cost", "primary_fault", "selected", "redundancy_reason"]
+        "required": ["id", "fingerprint", "obligation_ids", "factor_levels", "interaction_ids", "decision_rule_ids", "estimated_cost", "primary_fault", "selected", "redundancy_reason", "categories"],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"enum": ["normal", "boundary", "exception", "permission"]}
+          }
+        }
       }
     },
     "excluded_cases": {
@@ -96,6 +108,47 @@
     "stop_conditions": {
       "type": "object",
       "required": ["mandatory_obligations_complete", "required_ring_reached", "no_unresolved_critical_impacts", "no_unhandled_runtime_impacts", "evidence_integrity"]
+    },
+    "review_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reviewers", "disputes", "final_verdict", "executor_allowed"],
+      "properties": {
+        "reviewers": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "agent_id", "context_id", "decision", "evidence_refs"],
+            "properties": {
+              "role": {"enum": ["evidence_auditor", "claim_falsifier", "independent_judge"]},
+              "agent_id": {"type": "string", "minLength": 1},
+              "context_id": {"type": "string", "minLength": 1},
+              "decision": {"enum": ["pass", "reject", "needs_evidence"]},
+              "evidence_refs": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}
+            }
+          }
+        },
+        "disputes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "claim_id", "status", "evidence_refs", "resolution"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "claim_id": {"type": "string", "minLength": 1},
+              "status": {"enum": ["open", "responded", "needs_evidence", "partially_resolved", "supports_report", "overturns_report", "unresolved"]},
+              "evidence_refs": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}},
+              "resolution": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "final_verdict": {"enum": ["pass", "reject", "insufficient_evidence"]},
+        "executor_allowed": {"type": "boolean"}
+      }
     }
   }
 }

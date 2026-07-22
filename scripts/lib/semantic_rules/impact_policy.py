@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+"""Impact-graph and risk-tier semantic rules."""
 from __future__ import annotations
 
 import sys
@@ -12,7 +12,6 @@ from lib.machine_artifacts import (
     ring_value,
     tier_value,
     unique_ids,
-    validate_contract,
     validate_evidence_ref,
 )
 
@@ -92,10 +91,6 @@ def validate(test_dir: Path) -> list[str]:
         return errors
 
     _missing_completeness_sections(impact, errors)
-    validate_contract(
-        impact, "代码影响分析.json", "impact_analysis.schema.json", errors
-    )
-    validate_contract(policy, "测试策略.json", "test_policy.schema.json", errors)
     require_fields(
         impact,
         [
@@ -129,9 +124,6 @@ def validate(test_dir: Path) -> list[str]:
         "测试策略.json",
         errors,
     )
-    if impact.get("scope_version") != policy.get("scope_version"):
-        errors.append("影响分析与测试策略 scope_version 不一致")
-
     changes = unique_ids(impact.get("change_atoms"), "change_atoms", errors)
     nodes = unique_ids(impact.get("impact_nodes"), "impact_nodes", errors)
     edges = unique_ids(impact.get("impact_edges"), "impact_edges", errors)
@@ -172,7 +164,7 @@ def validate(test_dir: Path) -> list[str]:
             baseline.get("changed_paths"), "analysis_baseline.changed_paths", errors
         )
         atom_paths = {str(change.get("path", "")).strip() for change in changes.values()}
-        if not atom_paths or atom_paths - changed_paths:
+        if not atom_paths or atom_paths != changed_paths:
             errors.append("变更路径没有全部映射为 Change Atom")
         if str(baseline.get("head_commit", "")) != str(
             impact.get("analysis_commit", "")

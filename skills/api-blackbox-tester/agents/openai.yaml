@@ -1,7 +1,7 @@
 interface:
   display_name: "风险分层接口黑盒测试助手"
   short_description: "编排最小充分且证据可验证的四阶段测试"
-  default_prompt: "使用 $api-blackbox-tester 编排 planner、reviewer、executor、reporter：以 analysis_baseline、八类发现平面、候选影响、搜索前沿闭合、独立二次发现、Change Atom、R0-R4、T0-T4 和可复算最终圈层建立有界完整性，以候选处置、覆盖义务和最小充分用例集防过测；禁止接口级全局 pairwise，使用约束驱动的风险交互组，要求必测有效交互覆盖率、必测决策规则覆盖率均为 100%；三个机器事实源保持同一 scope_version，以 interaction_results 和 efficiency_metrics 记录执行与效率，用 mutation_score、false_reject_rate、critical_escape_rate 验证门禁质量，运行时新影响触发 scope_version + 1；最终报告发现平面完成率、搜索前沿闭合率、候选影响处置率、测试活动状态和发布决定，不承诺未知影响绝对为零；保留结构化路由影响分析、变更代码影响接口清单、风险驱动用例生成矩阵、断言计划、多角色评审、测试证据审计员、证据包、覆盖可信度、证据可信度、综合可信度和非通过闭环。"
+  default_prompt: "使用 $api-blackbox-tester 编排 planner、reviewer、executor、reporter：代码影响分析.json、测试策略.json、执行证据.json 是唯一事实源并保持同一 scope_version，Markdown 仅生成视图；以 Change Atom、R0-R4、T0-T4、覆盖义务、约束驱动的风险交互组和最小充分用例集建立有界完整性；reviewer 使用证据审计、证伪、独立裁判三个隔离 Agent，把稳定争议状态和 executor_allowed 写入 review_state；executor 记录独立请求证据、活动 exit_code/status、正常/边界/异常/权限类别、interaction_results 和 efficiency_metrics；最终按 Contract、Semantic、Review、Release 四层门禁决定测试活动状态和发布决定，并用 mutation_score、false_reject_rate、critical_escape_rate 验证已声明逃逸。"
 dependencies:
   tools:
     - type: "mcp"

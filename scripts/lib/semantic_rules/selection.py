@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+"""Candidate-case selection semantic rules."""
 from __future__ import annotations
 
 import sys
@@ -6,7 +6,6 @@ from collections import Counter
 from pathlib import Path
 
 from lib.machine_artifacts import load_json, unique_ids
-from lib.markdown_artifacts import meaningful_rows, read_text, table_after
 
 
 def validate(test_dir: Path) -> list[str]:
@@ -18,12 +17,6 @@ def validate(test_dir: Path) -> list[str]:
     cases = unique_ids(policy.get("candidate_cases"), "candidate_cases", errors)
     required = {item_id for item_id, item in obligations.items() if item.get("required") is True}
     selected = {case_id: case for case_id, case in cases.items() if case.get("selected") is True}
-
-    plan = read_text(test_dir / "测试方案.md")
-    review = read_text(test_dir / "测试用例评审.md")
-    planned_case_ids = {row.get("ID", "").strip() for row in meaningful_rows(table_after(plan, "测试用例"))}
-    for case_id in sorted(set(selected) - planned_case_ids):
-        errors.append(f"选中用例未进入 Markdown 测试计划: {case_id}")
 
     selected_coverage: dict[str, set[str]] = {}
     for case_id, case in selected.items():
@@ -77,23 +70,6 @@ def validate(test_dir: Path) -> list[str]:
         if is_selected and case_id in excluded_case_ids:
             errors.append(f"已选用例不得同时出现在排除记录: {case_id}")
 
-    risk_rows = meaningful_rows(table_after(plan, "风险驱动用例生成矩阵"))
-    applicable_types = [row.get("风险类型", "") for row in risk_rows if row.get("是否适用", "").strip() in {"是", "适用"}]
-    planned_normal = sum(1 for value in applicable_types if "正常" in value)
-    planned_security = sum(1 for value in applicable_types if "安全" in value or "权限" in value)
-    planned_abnormal = sum(1 for value in applicable_types if "异常" in value or "边界" in value)
-    for row in meaningful_rows(table_after(review, "Anti-Happy-Path Gate")):
-        try:
-            declared_normal = int(row.get("正常用例数", "0"))
-            declared_abnormal = int(row.get("异常用例数", "0"))
-            declared_security = int(row.get("安全用例数", "0"))
-        except ValueError:
-            errors.append("Anti-Happy-Path Gate 用例数量必须是整数")
-            continue
-        if declared_normal > planned_normal or declared_abnormal > planned_abnormal or declared_security > planned_security:
-            errors.append(
-                "Anti-Happy-Path Gate 声明的正常/异常/安全用例缺少真实计划支撑"
-            )
     return errors
 
 

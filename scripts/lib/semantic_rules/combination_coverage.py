@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+"""Constraint-combination semantic rules."""
 from __future__ import annotations
 
 import sys

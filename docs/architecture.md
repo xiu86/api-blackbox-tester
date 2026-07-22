@@ -112,24 +112,21 @@ api-blackbox-tester
 
 ### `api-blackbox-test-reviewer`
 
-测试用例评审阶段。它在 planner 和 executor 之间提供执行前门禁，由资深测试工程师、资深产品经理、资深软件工程师、安全工程师、测试证据审计员五个角色进行多角色评审，再通过小组讨论形成一致结论。
+测试用例评审阶段。它在 planner 和 executor 之间提供执行前门禁，由证据审计、证伪、独立裁判三个隔离 Agent 分别形成先验判断、交叉质询并复核决定性证据。
 
 它输出以下内容：
 
-- 变更代码影响接口清单评审，确认关联接口是否纳入测试范围、矩阵、跨接口一致性用例或编排链路。
-- 业务场景拆解评审、场景 x 边界/异常覆盖矩阵评审、风险分级覆盖矩阵、需求追踪、可执行性 preflight、安全建模和 Anti-Happy-Path 检测。
-- 五个角色的独立评审意见和多角色评审结论矩阵。
-- 独立二次发现、主次候选差异、未合并候选和最终测试圈层复算结论。
-- 小组讨论博弈结论。
-- 最终评审结果：通过、有条件通过、不通过或阻塞。
-- 必须退回 planner 完善项。
-- executor 执行关注项。
+- 原子主张及其证据、推理、结论和影响。
+- 三个不同 `agent_id`、不同 `context_id` 的隔离评审结论。
+- 稳定争议 ID、证据引用、状态和解决结论。
+- 独立裁判对决定性证据的复核结果。
+- `final_verdict` 与 `executor_allowed`。
 
-只有评审结果为通过或有条件通过时，executor 才能执行。评审不通过时必须回到 planner 完善测试方案后重新评审。关联接口未纳入测试范围且没有明确豁免依据时不得通过。覆盖配额和安全建模按接口风险适用，低风险接口可以给出不适用说明，高风险接口不能用泛化豁免跳过关键异常、安全或数据一致性评审。
+只有 Review 层通过且 `executor_allowed=true` 时，executor 才能执行。任一角色阻塞、争议未证据闭合、裁判冲突或许可冲突时必须回到 planner/reviewer 补证。
 
 ### `api-blackbox-test-executor`
 
-执行验证阶段。它以真实接口行为为准，并在需要数据库准备或校验时优先使用 `db-mcp`。执行前必须确认 reviewer 阶段已经通过或有条件通过。
+执行验证阶段。它以真实接口行为为准，并在需要数据库准备或校验时优先使用 `db-mcp`。执行前必须确认 `review_state.final_verdict=pass` 且 `executor_allowed=true`。
 
 它记录以下证据：
 
@@ -179,10 +176,10 @@ api-blackbox-tester
 
 | 生产方 | 输出 | 消费方 |
 | --- | --- | --- |
-| Planner | `测试方案.md`、`代码影响分析.json`、`测试策略.json`，包含 Change Atom、R0-R4、T0-T4、覆盖义务、风险交互组、约束、覆盖证明和最小充分用例集 | Reviewer |
-| Reviewer | `tests/【需求】_YYYYMMDD/测试用例评审.md`，包含五角色多角色评审结论矩阵、影响接口覆盖核对、讨论结论、最终评审结果和执行关注项 | Executor |
-| Executor | `执行记录.md`、`执行证据.json`，包含当前范围的 curl/grpcurl、断言、证据包、DB/副作用、义务结果、`interaction_results`、`efficiency_metrics` 和扩圈事件 | Reporter |
-| Reporter | `测试报告.md`，从机器事实推导统计、可信度、测试活动状态和发布决定 | 用户与发布流程 |
+| Planner | 写入 `代码影响分析.json`、`测试策略.json`；`测试方案.md` 是生成视图 | Reviewer |
+| Reviewer | 写入 `测试策略.json.review_state`，包含三个隔离角色、争议状态、最终结论和 executor 许可；`测试用例评审.md` 是生成视图 | Executor |
+| Executor | 写入 `执行证据.json`，记录真实请求、活动退出码、断言、DB/副作用、类别、交互目标、效能指标和扩圈事件；`执行记录.md` 是生成视图 | Reporter |
+| Reporter | 从三份 JSON 生成 `测试报告.md`；门禁仍只读取 JSON | 用户与发布流程 |
 
 四个阶段必须复用同一需求目录。`【需求】` 取用户需求的简短标题，`YYYYMMDD` 取执行当天日期或用户指定日期。
 
@@ -196,7 +193,7 @@ HTTP 接口执行通常使用 `curl`。gRPC 接口执行通常使用 `grpcurl`�
 
 - 每个 Skill 聚焦单一阶段。
 - 下游阶段可消费的输出格式必须保持清晰。
-- 四个阶段都必须写入对应 Markdown 文件，不能只在对话中输出。
+- planner、reviewer、executor 必须把结果写入三份权威 JSON；Markdown 只按需生成，不能替代机器事实。
 - executor 必须受 reviewer 评审结果门禁约束。
 - 结论以证据为准，不以推测为准。
 - 测试活动状态与发布决定独立；失败或阻塞活动可以完成，但不能发布通过。
