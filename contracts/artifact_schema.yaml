@@ -16,12 +16,6 @@ generated_views:
   - filename: "测试方案.md"
     source: ["代码影响分析.json", "测试策略.json"]
     gate_participation: false
-  - filename: "测试用例评审.md"
-    source: ["测试策略.json#review_state"]
-    gate_participation: false
-  - filename: "执行记录.md"
-    source: ["执行证据.json"]
-    gate_participation: false
   - filename: "测试报告.md"
     source: ["代码影响分析.json", "测试策略.json", "执行证据.json"]
     gate_participation: false

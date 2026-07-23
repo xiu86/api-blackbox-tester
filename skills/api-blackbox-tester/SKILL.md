@@ -1,99 +1,80 @@
 ---
 name: api-blackbox-tester
-description: 作为接口黑盒测试插件的统一编排入口使用。当用户需要完整接口黑盒测试流程，或不确定应该做编码前测试方案、测试用例评审、编码后接口执行还是最终覆盖率报告时使用本技能。
+description: 作为接口黑盒测试插件的统一编排入口使用。当用户需要完整黑盒测试流程，或需要选择方案、评审、执行和报告阶段时使用。
 ---
 
 # 接口黑盒测试编排入口
 
 ## 目标
 
-在 `planner -> reviewer -> executor -> reporter` 四阶段中，以“影响覆盖完整、测试集合最小充分、证据真实一致”为核心完成接口黑盒测试。必须同时防止漏测和过度测试，不能用用例数量代替风险覆盖。
+按 `planner -> reviewer -> executor -> reporter` 完成接口黑盒测试。核心目标是尽量发现所有可识别影响、把必测影响转成可执行用例，并用可复算证据判断结果。插件只给出测试校验结论，不代替发布审批。
 
-既有质量对象继续保留：结构化路由影响分析、变更代码影响接口清单、风险驱动用例生成矩阵、断言计划、证据审计和非通过闭环都必须映射到新的机器事实源与覆盖义务。
-
-## 阶段选择
-
-- `api-blackbox-test-planner`：把代码改动拆为 Change Atom，形成影响图、R0-R4 圈层、爆炸范围、T0-T4 策略、硬触发器、覆盖义务和最小充分用例集。
-- `api-blackbox-test-reviewer`：由证据审计、证伪、独立裁判三个隔离 Agent 审议原子主张，并把争议状态和 executor 许可写入 `测试策略.json.review_state`。
-- `api-blackbox-test-executor`：执行当前 `scope_version` 选中的真实 HTTP/gRPC 用例，记录请求、断言、证据包、DB/副作用和自适应扩圈事实。
-- `api-blackbox-test-reporter`：从机器事实源推导覆盖可信度、证据可信度、综合可信度、测试活动状态和发布决定。
-
-用户明确只要某个阶段时，只运行该阶段并复用已有事实；完整流程才按四阶段顺序推进。
-
-## 机器事实源
+## 事实源与视图
 
 同一 `tests/【需求】_YYYYMMDD/` 目录必须包含：
 
-- `代码影响分析.json`：Change Atom、影响节点/传播边、R0-R4、爆炸半径和未解决影响。
-- `测试策略.json`：T0-T4、最大圈层、硬触发器、覆盖义务、正常/边界/异常/权限类别、约束驱动的风险交互组、候选/选中/排除用例、覆盖证明、停止条件和 `review_state`。
-- `执行证据.json`：请求、活动退出码与状态、断言、DB 校验、类别结果、义务与 `interaction_results`、`efficiency_metrics`、扩圈事件、测试活动状态、发布决定、报告数字和可信度。
+- `代码影响分析.json`：真实 Git 变更范围、八类影响来源、候选影响、传播路径、R0-R4 和候选对账。
+- `测试策略.json`：T0-T4、覆盖义务、约束组合、候选用例、三类评审职责和停止条件。
+- `执行证据.json`：请求、活动状态、断言、DB/副作用检查、执行结果、扩圈事件、统计和 `validation_result`。
+- `测试方案.md`：人类阅读的测试计划。
+- `测试报告.md`：人类阅读的测试结果。
 
-三个 JSON 是唯一权威事实源，必须使用相同 `scope_version`；四个 Markdown 文件只能由 JSON 生成，修改、缺失或冲突都不参与门禁决策。范围变化或运行时扩圈必须递增 `scope_version`，旧证据不得为新范围背书。
+三个 JSON 是机器事实源并使用同一 `scope_version`。两个 Markdown 是必需的人类视图，但不是门禁事实；数字和结论必须从 JSON 生成。
 
-风险识别采用有界完整性，不承诺**绝对不存在未知影响**。它只能证明在声明的系统边界、依赖模型和证据范围内闭合：变更基线完整映射，八类发现平面已完成或有证据地不适用，候选影响全部处置，适用搜索前沿已闭合，并通过独立二次发现完成对账。任何边界、工具、证据或运行时事实变化都会使原结论失效并触发新 `scope_version`。
+生命周期顺序不可倒置：planner 必须生成 `测试方案.md` 后才能交给 reviewer；reporter 必须先从三份 JSON 生成或刷新 `测试报告.md`，再执行四层校验，因为 Contract 会检查两个必需视图。
 
-## 风险圈层策略
+## 防漏测门禁
 
-圈层决定“测到哪里”，策略等级决定“测多深”：
+1. 从 `base_commit` 到当前工作区重新读取 Git，合并 `base..HEAD`、暂存、未暂存、删除和未跟踪文件；自报路径和指纹只用于对比。
+2. 完成入口、调用关系、数据、状态、基础设施、异步、消费方契约、运行历史八类影响来源。
+3. `impact_candidates` 必须等于 planner、业务与测试覆盖评审、代码影响评审、安全与结果证据评审四个候选集合的并集。
+4. 关键候选和关键搜索前沿不得处于未解决状态；执行发现新影响时，扩圈事件必须把 `scope_version` 连续推进一版。
+5. 每个必测影响必须形成覆盖义务，每个义务必须由选中且通过的用例和当前范围证据支撑。
 
-| 圈层 | 可观察影响 |
-| --- | --- |
-| R0 | 改动文件、符号、配置、Schema 等 Change Atom |
-| R1 | 直接暴露或直接使用改动的接口、任务、消费者 |
-| R2 | 共享规则、DB、缓存、消息、逻辑类似接口 |
-| R3 | 上下游业务旅程、状态机、异步链路、客户端 |
-| R4 | 跨服务、第三方、全局配置、多租户/多区域和回滚面 |
+候选影响、必测影响和测试用例是三个集合。先尽量发现候选，再依据传播路径和可观察结果决定是否必测，最后选择覆盖全部义务的最小用例集。不得以减少用例为由删除必测义务。
 
-| 策略 | 默认最大圈层 | 适用范围 |
-| --- | --- | --- |
-| T0 | R0 | 已证明无运行时语义变化 |
-| T1 | R1 | 局部低风险只读变化 |
-| T2 | R2 | 校验、写接口、局部状态、查询/缓存变化 |
-| T3 | R3 | 共享组件、状态机、异步、兼容性、跨接口链路 |
-| T4 | R4 | 全局权限、公共协议、核心迁移、发布关键变化 |
+## 结果可信门禁
 
-至少 T3 的硬触发器：`auth`、`tenant_isolation`、`money_asset`、`public_contract`、`shared_global`、`async_consistency`、`irreversible_write`、`low_confidence_high_fanout`。至少 T4：`schema_migration`、`global_permission`、`breaking_public_contract`。预算、时间或用例数量都不能降低硬触发器下限。
+- 断言只支持状态值相等和普通值相等；未知类型失败关闭。
+- DB/副作用检查使用类型敏感的值相等比较。
+- 每条业务决策规则必须引用具体 `assertion_ids` 或 `db_check_ids`，并与执行该规则的用例一致。
+- `report_counts`、组合覆盖、类别覆盖和效率计数由校验器重算。
+- `validation_result` 只能是 `VALIDATION_PASS` 或 `VALIDATION_REJECT`，并且必须与所有阻断条件的重算结果一致。
 
-## 防漏测与防过测门禁
+不使用主观分数或固定分数阈值代替事实门禁。保留可复算的用例数、覆盖率、变异检出率、误拒率和关键逃逸率。
 
-- 防漏测从候选发现与前沿闭合入手，防过测从候选处置、覆盖义务和最小充分选择入手；两者不能在同一层混为“发现一个就测一个”。候选影响、必测节点和测试用例是三个不同集合。
-- 每个语义 Change Atom 必须到达影响节点；每个必测节点必须映射必测覆盖义务；每个必测义务必须被选中用例覆盖并有当前范围的通过证据。
-- 每个选中用例必须提供独有必测义务覆盖；没有独有覆盖时，必须说明独立 Oracle、接口包装层、数据源或高风险冗余依据。
-- 禁止接口级全局 pairwise。只把有共享规则、状态、权限、数据、副作用、历史缺陷或本次影响证据的 factor 放入同一约束驱动的风险交互组；组内按 T0-T4 选择 one-wise、pairwise、three-wise、decision-table 或受限 full-cartesian。
-- 必测有效交互覆盖率和必测决策规则覆盖率都必须为 100%；不可达组合只有具备机器约束、理由和证据引用时才可移出分母，可达但预期拒绝的组合仍属于必测目标。
-- `coverage_proof` 必须能由 validator 独立复算；执行结果必须由选中且通过的用例支撑 `interaction_results`，并通过 `efficiency_metrics` 证明候选、选中、执行、缩减率和工具成本一致。
-- 排除用例必须写原因。预算不足只能合并用例、拆分变更或转人工决策，不能删除必测覆盖义务。
-- 运行时发现计划外副作用、新依赖、等价类不一致或可传播失败时，沿传播边自适应扩圈并提高 `scope_version`。
+## 三类评审职责
 
-独立质量基准使用 `mutation_score`、`false_reject_rate` 和 `critical_escape_rate` 衡量门禁的检出、误杀与关键逃逸。内置合成样本只验证已声明变异算子的门禁行为，不能替代真实项目验证。
+T0-T4 都必须包含：
 
-## 四层门禁与阶段 Artifact
+- `business_coverage_reviewer`：业务场景、边界、异常、权限和覆盖义务。
+- `code_impact_reviewer`：Git 变更、代码传播路径、技术依赖和候选影响。
+- `security_evidence_reviewer`：安全影响、断言、DB/副作用和结果证据。
 
-`scripts/validate_all.py` 固定按 `Contract -> Semantic -> Review -> Release` 执行。Contract 负责三份事实源、深层 Schema 和 `scope_version`；Semantic 负责影响、选择、类别、证据、活动和效率可复算；Review 负责三名隔离 Agent 与争议闭合；Release 负责最终放行。
+实际执行时应使用隔离上下文。`agent_id` 和 `context_id` 只作为本地审计标签，能够检查三条记录是否不同，不能被描述为密码学身份或不可伪造的独立性证明。
 
-- planner：写入 `代码影响分析.json`、`测试策略.json`；`测试方案.md` 是生成视图。
-- reviewer：写入 `测试策略.json.review_state`；`测试用例评审.md` 是生成视图。
-- executor：在 `executor_allowed=true` 后写入 `执行证据.json`；`执行记录.md` 是生成视图。
-- reporter：从三份 JSON 生成 `测试报告.md`，并运行 `scripts/validate_all.py`。
+四个候选集合的机器字段固定为 `planner_candidate_ids`、`business_coverage_candidate_ids`、`code_impact_candidate_ids`、`security_evidence_candidate_ids`。三类职责记录、争议和执行许可写入 `review_state`；仅 `executor_allowed=true` 可执行。
 
-所有阶段必须复用同一需求目录和 ID。门禁只读取三份 JSON；证据引用、报告数字、活动退出码和可信度必须能由机器事实复算。
+## 组合搜索
 
-## 测试活动与发布决定
+只在存在共享规则、状态、权限、数据、副作用或历史缺陷依据的交互组内使用组合策略。`max_search_combinations` 是整个测试策略所有必需交互组的累计搜索上限，不是每组单独额度。超过上限时拆分变更或交互组，不能删掉必测目标。
 
-执行前必须读取 `references/loop-state.md`。测试活动状态与发布决定独立：
+## 四层校验
 
-- 测试活动可以完成为 `TEST_CAMPAIGN_COMPLETED_PASS`、`TEST_CAMPAIGN_COMPLETED_FAIL` 或 `TEST_CAMPAIGN_COMPLETED_BLOCKED`。
-- 发布决定只能为 `RELEASE_PASS` 或 `RELEASE_REJECT`。
-- 失败或阻塞的测试活动可以形成完整报告，但发布决定必须是 `RELEASE_REJECT`。
-- 只有必测义务全部通过、策略圈层已到达、无未解决关键影响/运行时新影响、证据完整且报告一致时，才允许 `RELEASE_PASS`。
+`scripts/validate_all.py` 固定执行：
 
-非通过报告必须给出根因、责任阶段、复验范围和发布拒绝原因。开发修复由对应开发流程处理；黑盒测试本身不得为了追求通过而改业务实现或缩减必测范围。
+1. `Contract`：三份 JSON、两份 Markdown、Schema、证据引用和 `scope_version`。
+2. `Semantic`：真实 Git 范围、影响闭合、用例选择、组合预算、断言和执行统计。
+3. `Review`：三类评审职责、争议闭合、最终结论和执行许可。
+4. `Validation`：从全部事实重算 `VALIDATION_PASS` 或 `VALIDATION_REJECT`。
 
-## 快速使用
+测试活动可以是 `completed_pass`、`completed_fail` 或 `completed_blocked`。失败和阻塞也可以形成完整报告，但校验结果必须与事实一致。
 
-```text
-使用 $api-blackbox-test-planner 输出影响圈层和最小充分测试方案。
-使用 $api-blackbox-test-reviewer 由三个隔离 Agent 审议原子主张并闭合争议。
-使用 $api-blackbox-test-executor 执行当前 scope_version 的真实请求并记录机器证据。
-使用 $api-blackbox-test-reporter 输出测试活动状态、发布决定和覆盖可信度报告。
-```
+## 阶段路由
+
+- 方案：使用 `$api-blackbox-test-planner`。
+- 评审：使用 `$api-blackbox-test-reviewer`。
+- 执行：使用 `$api-blackbox-test-executor`。
+- 报告：使用 `$api-blackbox-test-reporter`。
+
+完整流程必须按顺序执行；用户只要求一个阶段时，复用同目录的现有事实，不擅自重做其他阶段。

@@ -1,7 +1,7 @@
 ---
-description: 从机器证据输出测试活动状态与发布决定
+description: 从三份机器事实生成测试报告和非权威校验结果
 ---
 
 使用 `api-blackbox-test-reporter` Skill 报告：$ARGUMENTS
 
-运行 `scripts/validate_all.py`，只从三个 JSON 机器事实源推导有界完整性、发现平面完成率、搜索前沿闭合率、候选影响处置率、三个圈层复算值、必测有效交互覆盖率、必测决策规则覆盖率、efficiency_metrics、可信度、测试活动状态和发布决定。Markdown 仅生成视图；失败或阻塞活动发布决定必须为 `RELEASE_REJECT`。
+先从 `代码影响分析.json`、`测试策略.json`、`执行证据.json` 生成或刷新必需的 `测试报告.md`，再运行 `scripts/validate_all.py` 的 Contract、Semantic、Review、Validation 四层校验，重算影响闭合、覆盖、断言、DB/副作用、统计、客观质量指标和 `validation_result`。`VALIDATION_PASS/VALIDATION_REJECT` 只表示测试事实校验，不是发布审批。

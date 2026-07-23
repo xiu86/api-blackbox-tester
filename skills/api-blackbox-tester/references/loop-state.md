@@ -1,51 +1,21 @@
-# 测试活动与发布决策状态机
+# 测试活动状态
 
-## 两类状态必须分离
+## 阶段
 
-测试活动是否完成，与被测变更是否允许发布是两个维度。
+- `PLANNED`：已有影响分析、测试策略和测试方案。
+- `REVIEWED_PASS`：三类评审职责通过，`executor_allowed=true`。
+- `EXECUTED`：已有当前 `scope_version` 的执行证据。
+- `completed_pass`：必测目标均执行并通过。
+- `completed_fail`：测试活动完成并确认失败事实。
+- `completed_blocked`：缺少环境、数据、凭证或依赖，无法完成执行。
 
-### 测试活动状态
+## 校验结果
 
-- `PLANNED`：已有测试方案和机器事实源，下一步 reviewer。
-- `REVIEWED_PASS`：`final_verdict=pass` 且 `executor_allowed=true`，下一步 executor。
-- `EXECUTED`：已有当前 `scope_version` 的执行事实，下一步 reporter。
-- `TEST_CAMPAIGN_COMPLETED_PASS`：计划内必测义务均已执行并通过。
-- `TEST_CAMPAIGN_COMPLETED_FAIL`：测试活动已完成并确认失败事实。
-- `TEST_CAMPAIGN_COMPLETED_BLOCKED`：仍因外部输入缺失而无法执行。
-- `WAIT_USER_INPUT`：等待用户提供最小必要输入；这是暂停态。
+- `VALIDATION_PASS`：四层校验重算后没有阻断条件。
+- `VALIDATION_REJECT`：存在失败、阻塞、范围缺口、证据缺口或事实冲突。
 
-### 发布决定
+测试活动状态与校验结果是事实组合，不是两套流程。失败和阻塞可以正常结束取证，但必须保留真实结果，不得修改业务代码、缩减范围或伪造证据来获得通过。
 
-- `RELEASE_PASS`：全部发布门禁通过。
-- `RELEASE_REJECT`：存在失败、阻塞、未执行、证据不足、范围不完整或策略门禁失败。
+## 范围变化
 
-测试活动失败或阻塞可以合法完成，但发布决定必须是 `RELEASE_REJECT`。不得为了让流程进入完成态自动修改被测业务代码或降低测试范围。
-
-## 最新 Artifact 判定
-
-同一测试目录的事实源只有：
-
-- `代码影响分析.json`
-- `测试策略.json`
-- `执行证据.json`
-三个 JSON 的 `scope_version` 必须一致。任何新影响、范围变化或扩圈都必须递增 `scope_version`，旧执行证据不得用于新范围。
-
-目录选择优先级：用户明确目录、当前会话目录、机器事实源最新修改时间。Markdown 只作生成视图，缺失、修改或冲突都不参与门禁决策。
-
-## 非通过后的闭环
-
-reporter 必须输出根因、责任阶段、复验范围和发布拒绝原因。开发修复由对应开发流程处理。
-
-修复后创建新的 `scope_version`，重新完成影响分析、选择受影响义务并复验；不重跑未受影响且指纹仍有效的证据。
-
-## 完成与停止条件
-
-发布通过必须同时满足：
-
-1. 必测覆盖义务全部有当前范围的通过证据。
-2. 执行圈层达到测试策略要求。
-3. 没有未解决关键影响和未处理运行时新影响。
-4. 请求、活动退出码、断言、DB 事实、统计和可信度可由 `执行证据.json` 复算。
-5. 硬触发器专项测试完成。
-
-不满足时测试活动仍可按事实结束，但发布决定只能拒绝。
+发现运行时新影响时，回到 planner/reviewer，把候选写入新版影响分析，并使 `to_scope_version = from_scope_version + 1`。三份 JSON 使用同一新版本；旧范围的执行事实不能覆盖新增影响。

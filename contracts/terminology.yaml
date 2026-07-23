@@ -50,9 +50,9 @@ test_campaign_status:
   - "completed_fail"
   - "completed_blocked"
 
-release_decision:
-  - "pass"
-  - "reject"
+validation_result:
+  - "VALIDATION_PASS"
+  - "VALIDATION_REJECT"
 
 evidence_completeness:
   - "完整"

@@ -11,7 +11,7 @@ CHECKS = [
     "validate_contract.py",
     "validate_semantic.py",
     "validate_review.py",
-    "validate_release.py",
+    "validate_validation.py",
 ]
 
 

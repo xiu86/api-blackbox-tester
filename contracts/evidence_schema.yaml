@@ -27,18 +27,18 @@ execution_fact_requirements:
   - "new_runtime_impacts"
   - "expansion_events"
   - "test_campaign_status"
-  - "release_decision"
+  - "validation_result"
   - "report_counts"
-  - "reliability"
 
 interaction_result_requirements:
   - "必测有效交互由选中且通过的用例支撑"
   - "必测决策规则由选中且通过的用例支撑"
+  - "业务决策规则通过 assertion_ids 或 db_check_ids 绑定可复算证据"
 
 activity_requirements:
   - "不同接口使用独立请求证据"
   - "exit_code 非 0 时不得自报 passed"
-  - "发布通过时所有活动 exit_code 为 0 且 status 为 passed"
+  - "校验通过时所有活动 exit_code 为 0 且 status 为 passed"
 
 category_result_requirements:
   - "normal、boundary、exception、permission 完整"
@@ -47,4 +47,4 @@ category_result_requirements:
 efficiency_metric_requirements:
   - "候选/选中/执行计数可复算"
   - "请求、DB、扩圈计数与事实一致"
-  - "发布通过时无价值选中用例为 0"
+  - "校验通过时无价值选中用例为 0"

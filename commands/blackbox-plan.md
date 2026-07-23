@@ -1,7 +1,7 @@
 ---
-description: 输出 Change Atom、影响圈层和最小充分测试方案
+description: 输出真实 Git 影响范围和最大化防漏测方案
 ---
 
-使用 `api-blackbox-test-planner` Skill 处理以下需求：$ARGUMENTS
+使用 `api-blackbox-test-planner` Skill 处理：$ARGUMENTS
 
-固定 analysis_baseline，完成八类 discovery_planes、impact_candidates、传播路径和 frontier_closure，复算 confirmed_max_ring、mandatory_search_ring、required_test_ring 和 R0-R4，再选择 T0-T4 策略。候选影响不直接等同必测节点或测试用例；禁止接口级全局 pairwise，以覆盖义务和约束驱动的风险交互组选择最小充分用例集。写入 `代码影响分析.json`、`测试策略.json`；`测试方案.md` 仅作可选生成视图。
+从 `base_commit` 到当前工作区重算 HEAD、暂存、未暂存、删除和未跟踪文件；完成八类影响来源、传播路径、搜索前沿、R0-R4、T0-T4、覆盖义务和约束组合。写入 `代码影响分析.json`、`测试策略.json` 和 `测试方案.md`。

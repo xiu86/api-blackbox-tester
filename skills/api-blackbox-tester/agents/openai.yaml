@@ -1,7 +1,7 @@
 interface:
   display_name: "风险分层接口黑盒测试助手"
   short_description: "编排最小充分且证据可验证的四阶段测试"
-  default_prompt: "使用 $api-blackbox-tester 编排 planner、reviewer、executor、reporter：代码影响分析.json、测试策略.json、执行证据.json 是唯一事实源并保持同一 scope_version，Markdown 仅生成视图；以 Change Atom、R0-R4、T0-T4、覆盖义务、约束驱动的风险交互组和最小充分用例集建立有界完整性；reviewer 使用证据审计、证伪、独立裁判三个隔离 Agent，把稳定争议状态和 executor_allowed 写入 review_state；executor 记录独立请求证据、活动 exit_code/status、正常/边界/异常/权限类别、interaction_results 和 efficiency_metrics；最终按 Contract、Semantic、Review、Release 四层门禁决定测试活动状态和发布决定，并用 mutation_score、false_reject_rate、critical_escape_rate 验证已声明逃逸。"
+  default_prompt: "使用 $api-blackbox-tester 编排 planner、reviewer、executor、reporter：从真实 Git 工作区和八类影响来源形成候选全集，planner 与业务覆盖、代码影响、安全证据三类评审候选取并集；代码影响分析.json、测试策略.json、执行证据.json 使用同一 scope_version，保留测试方案.md 和测试报告.md；业务规则绑定具体断言或 DB 检查，组合搜索使用全局累计上限；最终执行 Contract、Semantic、Review、Validation 四层校验并输出 validation_result。"
 dependencies:
   tools:
     - type: "mcp"

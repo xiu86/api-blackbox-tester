@@ -1,7 +1,7 @@
 ---
-description: 三名隔离 Agent 审议风险分层测试策略
+description: 由三类评审职责核验影响、覆盖和结果证据
 ---
 
 使用 `api-blackbox-test-reviewer` Skill 评审：$ARGUMENTS
 
-以 `代码影响分析.json` 和 `测试策略.json` 为权威输入，把重大结论拆成原子主张；创建证据审计、证伪、独立裁判三个隔离 Agent，使用稳定争议 ID 完成交叉质询和决定性证据复核，并把角色身份、隔离上下文、争议状态、最终结论和 `executor_allowed` 写入 `测试策略.json.review_state`。运行四层门禁；Review 层失败不得进入 executor。Markdown 仅生成视图，不参与门禁决策。
+分别执行 `business_coverage_reviewer`、`code_impact_reviewer`、`security_evidence_reviewer`，把 `planner_candidate_ids`、`business_coverage_candidate_ids`、`code_impact_candidate_ids`、`security_evidence_candidate_ids` 合并为候选全集，把结论和争议写入 `测试策略.json.review_state`。三条记录应来自隔离上下文；本地 ID 只作审计标签。Review 通过且 `executor_allowed=true` 后才能执行。

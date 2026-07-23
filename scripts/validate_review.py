@@ -7,7 +7,11 @@ from pathlib import Path
 from lib.machine_artifacts import load_json
 
 
-REQUIRED_ROLES = {"evidence_auditor", "claim_falsifier", "independent_judge"}
+REQUIRED_ROLES = {
+    "business_coverage_reviewer",
+    "code_impact_reviewer",
+    "security_evidence_reviewer",
+}
 TERMINAL_DISPUTE_STATES = {"supports_report", "overturns_report", "unresolved"}
 
 
@@ -26,14 +30,15 @@ def validate(test_dir: Path) -> list[str]:
     roles = [str(item.get("role", "")) for item in reviewers]
     if set(roles) != REQUIRED_ROLES or len(roles) != len(REQUIRED_ROLES):
         errors.append(
-            f"[REVIEW-ISOLATION] 必须且只能包含三名隔离评审角色: {sorted(REQUIRED_ROLES)}"
+            "[REVIEW-RESPONSIBILITIES] T0-T4 都必须且只能包含业务与测试覆盖、"
+            f"代码影响、安全与结果证据三类评审职责: {sorted(REQUIRED_ROLES)}"
         )
     agent_ids = [str(item.get("agent_id", "")) for item in reviewers]
     context_ids = [str(item.get("context_id", "")) for item in reviewers]
     if len(set(agent_ids)) != len(agent_ids) or any(not value for value in agent_ids):
-        errors.append("[REVIEW-ISOLATION] 三名评审必须使用不同 agent_id")
+        errors.append("[REVIEW-AUDIT-LABEL] 三条评审记录必须使用不同 agent_id")
     if len(set(context_ids)) != len(context_ids) or any(not value for value in context_ids):
-        errors.append("[REVIEW-ISOLATION] 三名评审必须使用不同 context_id")
+        errors.append("[REVIEW-AUDIT-LABEL] 三条评审记录必须使用不同 context_id")
 
     final_verdict = state.get("final_verdict")
     decisions = {str(item.get("role", "")): item.get("decision") for item in reviewers}
@@ -43,16 +48,16 @@ def validate(test_dir: Path) -> list[str]:
             errors.append(
                 f"[REVIEW-ROLE-BLOCK] 存在未通过角色时最终结论不得 PASS: {blocking}"
             )
-    judge_decision = decisions.get("independent_judge")
-    judge_final = {
-        "pass": "pass",
-        "reject": "reject",
-        "needs_evidence": "insufficient_evidence",
-    }.get(str(judge_decision))
-    if judge_final and judge_final != final_verdict:
+    if any(decision == "reject" for decision in decisions.values()):
+        derived_verdict = "reject"
+    elif any(decision == "needs_evidence" for decision in decisions.values()):
+        derived_verdict = "insufficient_evidence"
+    else:
+        derived_verdict = "pass"
+    if set(decisions) == REQUIRED_ROLES and derived_verdict != final_verdict:
         errors.append(
-            "[REVIEW-JUDGE-CONFLICT] 独立裁判结论与最终结论不一致: "
-            f"judge={judge_decision} final={final_verdict}"
+            "[REVIEW-VERDICT-CONFLICT] 最终结论与三类职责结果不一致: "
+            f"derived={derived_verdict} final={final_verdict}"
         )
 
     dispute_ids: set[str] = set()

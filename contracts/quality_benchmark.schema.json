@@ -8,13 +8,20 @@
     "schema_version": {"const": 1},
     "valid_samples": {
       "type": "array",
+      "minItems": 1,
       "items": {"type": "object", "required": ["id", "fixture"]}
     },
     "mutations": {
       "type": "array",
+      "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "base_fixture", "operator", "critical", "equivalent"]
+        "required": ["id", "base_fixture", "operator", "expected_gate", "critical", "equivalent"],
+        "properties": {
+          "expected_gate": {
+            "enum": ["contract", "semantic", "review", "validation"]
+          }
+        }
       }
     },
     "thresholds": {

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from typing import Callable
 
-from lib.machine_artifacts import load_json, unique_ids
+from lib.machine_artifacts import json_equal, load_json, unique_ids
 from lib.semantic_rules.combination_coverage import validate as validate_combination
 from lib.semantic_rules.efficiency_metrics import validate as validate_efficiency
 from lib.semantic_rules.impact_policy import validate as validate_impact
@@ -34,21 +34,6 @@ GRPC_STATUSES = {
     "DATA_LOSS",
     "UNAUTHENTICATED",
 }
-
-
-def _json_equal(left: object, right: object) -> bool:
-    if type(left) is not type(right):
-        return False
-    if isinstance(left, dict):
-        return left.keys() == right.keys() and all(
-            _json_equal(left[key], right[key]) for key in left
-        )
-    if isinstance(left, list):
-        return len(left) == len(right) and all(
-            _json_equal(left_item, right_item)
-            for left_item, right_item in zip(left, right)
-        )
-    return left == right
 
 
 def _target_matches_template(target: str, template: str) -> bool:
@@ -232,8 +217,14 @@ def _validate_execution_integrity(policy: dict, execution: dict, errors: list[st
                 "[SEMANTIC-EVIDENCE-BINDING] 断言证据引用未绑定断言: "
                 f"{assertion_id} {reference or '<empty>'}"
             )
-        if assertion.get("type") == "equals":
-            derived_passed = _json_equal(
+        assertion_type = assertion.get("type")
+        if assertion_type not in {"equals", "status"}:
+            errors.append(
+                "[SEMANTIC-ASSERTION-TYPE] 不支持的断言类型: "
+                f"{assertion_id} {assertion_type}"
+            )
+        if assertion_type == "equals":
+            derived_passed = json_equal(
                 assertion.get("expected"), assertion.get("actual")
             )
             if (assertion.get("passed") is True) is not derived_passed:
@@ -241,7 +232,7 @@ def _validate_execution_integrity(policy: dict, execution: dict, errors: list[st
                     "[SEMANTIC-ASSERTION-CONFLICT] equals 断言结论与预期/实际不一致: "
                     f"{assertion_id}"
                 )
-        if assertion.get("type") == "status":
+        if assertion_type == "status":
             expected = str(assertion.get("expected", ""))
             actual = str(assertion.get("actual", ""))
             request_statuses = {
@@ -289,7 +280,7 @@ def _validate_execution_integrity(policy: dict, execution: dict, errors: list[st
                 "[SEMANTIC-EVIDENCE-BINDING] DB 证据引用未绑定检查: "
                 f"{check_id} {reference or '<empty>'}"
             )
-        derived_passed = _json_equal(check.get("expected"), check.get("actual"))
+        derived_passed = json_equal(check.get("expected"), check.get("actual"))
         if (check.get("passed") is True) is not derived_passed:
             errors.append(
                 "[SEMANTIC-DB-CHECK-CONFLICT] DB 检查结论与预期/实际不一致: "
@@ -390,6 +381,70 @@ def _validate_execution_integrity(policy: dict, execution: dict, errors: list[st
                 f"{target_id} expected={expected_type} "
                 f"actual={result.get('target_type')}"
             )
+        if expected_type == "decision_rule":
+            legal_case_ids = {
+                case_id
+                for case_id in selected
+                if target_id in cases[case_id].get("decision_rule_ids", [])
+            }
+            result_case_ids = {str(case_id) for case_id in result.get("case_ids", [])}
+            for case_id in sorted(result_case_ids - legal_case_ids):
+                errors.append(
+                    "[SEMANTIC-DECISION-CASE] 决策规则结果引用未声明该规则的用例: "
+                    f"{target_id} {case_id}"
+                )
+            assertion_ids = [str(value) for value in target.get("assertion_ids", [])]
+            db_check_ids = [str(value) for value in target.get("db_check_ids", [])]
+            bound_items: list[tuple[str, dict]] = []
+            for assertion_id in assertion_ids:
+                assertion = assertions.get(assertion_id)
+                if assertion is None:
+                    errors.append(
+                        "[SEMANTIC-DECISION-EVIDENCE] 决策规则引用未知断言: "
+                        f"{target_id} {assertion_id}"
+                    )
+                else:
+                    bound_items.append((assertion_id, assertion))
+            for check_id in db_check_ids:
+                check = db_checks.get(check_id)
+                if check is None:
+                    errors.append(
+                        "[SEMANTIC-DECISION-EVIDENCE] 决策规则引用未知 DB/副作用检查: "
+                        f"{target_id} {check_id}"
+                    )
+                else:
+                    bound_items.append((check_id, check))
+            if not assertion_ids and not db_check_ids:
+                errors.append(
+                    f"[SEMANTIC-DECISION-EVIDENCE] 决策规则缺少证据绑定: {target_id}"
+                )
+            for evidence_id, evidence in bound_items:
+                evidence_case_id = str(evidence.get("case_id", ""))
+                if evidence_case_id not in legal_case_ids:
+                    errors.append(
+                        "[SEMANTIC-DECISION-CASE] 决策规则证据属于未声明该规则的用例: "
+                        f"{target_id} {evidence_id} {evidence_case_id}"
+                    )
+                if evidence_case_id not in result_case_ids:
+                    errors.append(
+                        "[SEMANTIC-DECISION-EVIDENCE-CASE] 决策规则借用了其他用例的证据: "
+                        f"{target_id} {evidence_id}"
+                    )
+            all_bound_passed = bool(bound_items) and len(bound_items) == len(
+                assertion_ids
+            ) + len(db_check_ids) and all(
+                evidence.get("passed") is True for _, evidence in bound_items
+            )
+            if result.get("status") == "passed" and not all_bound_passed:
+                errors.append(
+                    "[SEMANTIC-DECISION-RESULT] 决策规则通过结论与绑定证据不一致: "
+                    f"{target_id}"
+                )
+            if result.get("status") == "failed" and all_bound_passed:
+                errors.append(
+                    "[SEMANTIC-DECISION-RESULT] 决策规则失败结论与绑定证据不一致: "
+                    f"{target_id}"
+                )
         supporting = [
             str(case_id)
             for case_id in result.get("case_ids", [])
@@ -419,20 +474,6 @@ def _validate_execution_integrity(policy: dict, execution: dict, errors: list[st
             "[SEMANTIC-EVIDENCE] 执行证据报告统计不是由请求事实推导: "
             f"expected={derived_counts} actual={execution.get('report_counts')}"
         )
-
-    reliability = execution.get("reliability", {})
-    values = [
-        reliability.get("coverage"),
-        reliability.get("evidence"),
-        reliability.get("overall"),
-    ]
-    if any(not isinstance(value, int) or value < 0 or value > 100 for value in values):
-        errors.append("[SEMANTIC-EVIDENCE] 可信度评分必须是 0-100 整数")
-    elif reliability["overall"] != round(
-        (reliability["coverage"] + reliability["evidence"]) / 2
-    ):
-        errors.append("[SEMANTIC-EVIDENCE] 综合可信度必须由覆盖可信度和证据可信度计算")
-
 
 def _validate_activities(policy: dict, execution: dict, errors: list[str]) -> None:
     cases = unique_ids(policy.get("candidate_cases"), "candidate_cases", errors)
@@ -470,13 +511,38 @@ def _validate_activities(policy: dict, execution: dict, errors: list[str]) -> No
         errors.append(f"[SEMANTIC-ACTIVITY] 已执行用例缺少活动事实: {case_id}")
 
 
-def _validate_runtime_expansion(execution: dict, errors: list[str]) -> None:
+def _validate_runtime_expansion(
+    impact: dict, execution: dict, errors: list[str]
+) -> None:
     runtime_impacts = {
         str(value) for value in execution.get("new_runtime_impacts", []) if str(value)
     }
+    candidate_ids = {
+        str(item.get("id", ""))
+        for item in impact.get("impact_candidates", [])
+        if isinstance(item, dict) and str(item.get("id", ""))
+    }
+    for impact_id in sorted(runtime_impacts - candidate_ids):
+        errors.append(
+            f"[SEMANTIC-EXPANSION-IMPACT] 运行时影响未进入新版影响候选: {impact_id}"
+        )
     expanded: set[str] = set()
     for event in execution.get("expansion_events", []):
         if isinstance(event, dict):
+            from_version = event.get("from_scope_version")
+            to_version = event.get("to_scope_version")
+            if (
+                not isinstance(from_version, int)
+                or not isinstance(to_version, int)
+                or to_version != from_version + 1
+                or to_version != execution.get("scope_version")
+            ):
+                errors.append(
+                    "[SEMANTIC-EXPANSION-SCOPE] 扩圈必须把 scope_version "
+                    f"连续推进一版并与当前执行范围一致: {from_version}->{to_version} "
+                    f"current={execution.get('scope_version')}"
+                )
+                continue
             expanded.update(str(value) for value in event.get("impact_ids", []))
     for impact_id in sorted(runtime_impacts - expanded):
         errors.append(
@@ -492,14 +558,15 @@ def validate(test_dir: Path) -> list[str]:
     _collect(test_dir, "SEMANTIC-EFFICIENCY", validate_efficiency, errors)
 
     load_errors: list[str] = []
+    impact = load_json(test_dir, "代码影响分析.json", load_errors)
     policy = load_json(test_dir, "测试策略.json", load_errors)
     execution = load_json(test_dir, "执行证据.json", load_errors)
     errors.extend(f"[SEMANTIC-SOURCE] {error}" for error in load_errors)
-    if policy and execution:
+    if impact and policy and execution:
         _validate_execution_integrity(policy, execution, errors)
         _validate_categories(policy, execution, errors)
         _validate_activities(policy, execution, errors)
-        _validate_runtime_expansion(execution, errors)
+        _validate_runtime_expansion(impact, execution, errors)
     return errors
 
 

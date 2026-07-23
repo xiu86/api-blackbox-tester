@@ -156,8 +156,12 @@ def parse_model(policy: dict[str, Any], errors: list[str]) -> CombinationModel |
         if group_id not in groups:
             errors.append(f"决策规则引用未知 group: {rule_id} {group_id}")
         _validate_assignments(rule.get("when"), f"decision rule {rule_id}", factor_levels, errors)
-        if not str(rule.get("expected", "")).strip():
-            errors.append(f"决策规则缺少 expected: {rule_id}")
+        assertion_ids = rule.get("assertion_ids")
+        db_check_ids = rule.get("db_check_ids")
+        if not isinstance(assertion_ids, list) or not isinstance(db_check_ids, list):
+            errors.append(f"决策规则证据绑定必须是数组: {rule_id}")
+        elif not assertion_ids and not db_check_ids:
+            errors.append(f"决策规则缺少可复算证据绑定: {rule_id}")
 
     excluded = _objects_by_id(raw.get("excluded_interactions"), "excluded_interactions", errors)
     for excluded_id, item in excluded.items():
@@ -209,17 +213,32 @@ def assignment_signature(assignments: dict[str, str]) -> tuple[tuple[str, str], 
     return tuple(sorted((str(key), str(value)) for key, value in assignments.items()))
 
 
+def group_search_size(model: CombinationModel, group: dict[str, Any]) -> int:
+    search_size = 1
+    for factor_id in group.get("factor_ids", []):
+        search_size *= max(len(model.factor_levels.get(str(factor_id), set())), 1)
+    return search_size
+
+
+def validate_global_search_budget(
+    model: CombinationModel, errors: list[str]
+) -> bool:
+    required_groups = [
+        group for group in model.groups.values() if group.get("required") is True
+    ]
+    total = sum(group_search_size(model, group) for group in required_groups)
+    if total > model.max_search_combinations:
+        errors.append(
+            "[COMBINATION-GLOBAL-BUDGET] 必需交互组累计搜索空间超过全局上限: "
+            f"{total}>{model.max_search_combinations}"
+        )
+        return False
+    return True
+
+
 def valid_group_assignments(model: CombinationModel, group: dict[str, Any], errors: list[str]) -> list[dict[str, str]]:
     factor_ids = [str(value) for value in group.get("factor_ids", [])]
     level_lists = [sorted(model.factor_levels.get(factor_id, set())) for factor_id in factor_ids]
-    search_size = 1
-    for values in level_lists:
-        search_size *= max(len(values), 1)
-    if search_size > model.max_search_combinations:
-        errors.append(
-            f"交互组搜索空间超过上限，必须拆组: {group.get('id')} {search_size}>{model.max_search_combinations}"
-        )
-        return []
     relevant_constraints = []
     group_factors = set(factor_ids)
     for constraint in model.constraints.values():

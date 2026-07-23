@@ -1,6 +1,6 @@
 interface:
   display_name: "风险分层接口测试报告"
-  short_description: "从机器证据推导活动状态与发布决定"
-  default_prompt: "使用 $api-blackbox-test-reporter 只从代码影响分析.json、测试策略.json、执行证据.json 生成 Markdown 报告视图；运行 scripts/validate_all.py 的 Contract、Semantic、Review、Release 四层门禁，输出有界完整性、覆盖目标、interaction_results、efficiency_metrics、活动 exit_code/status、统计和可信度。Markdown 不参与门禁决策；失败或阻塞活动必须 RELEASE_REJECT。"
+  short_description: "从机器证据生成测试报告和校验结果"
+  default_prompt: "使用 $api-blackbox-test-reporter 从代码影响分析.json、测试策略.json、执行证据.json 生成测试报告.md；运行 Contract、Semantic、Review、Validation 四层校验，输出影响闭合、覆盖、断言、DB/副作用、客观指标、test_campaign_status 和 validation_result。校验结果不是发布审批。"
 policy:
   allow_implicit_invocation: true

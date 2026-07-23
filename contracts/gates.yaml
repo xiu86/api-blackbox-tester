@@ -5,6 +5,8 @@ layers:
       - "三份机器事实源缺失或无法解析"
       - "任意深层 JSON Schema 约束失败"
       - "scope_version 不一致"
+      - "测试方案.md 或测试报告.md 缺失"
+      - "证据引用不是内部定位符或保留视图锚点"
   semantic:
     validator: "scripts/validate_semantic.py"
     rejects:
@@ -15,16 +17,17 @@ layers:
   review:
     validator: "scripts/validate_review.py"
     rejects:
-      - "三名隔离 Agent 缺失或上下文不独立"
+      - "业务与测试覆盖、代码影响、安全与结果证据三类职责缺失"
       - "争议未证据闭合"
-      - "角色结论、裁判结论、最终结论或 executor_allowed 冲突"
-  release:
-    validator: "scripts/validate_release.py"
+      - "职责结论、最终结论或 executor_allowed 冲突"
+  validation:
+    validator: "scripts/validate_validation.py"
     rejects:
-      - "测试活动未完成通过"
-      - "任一执行活动失败"
-      - "必测用例、覆盖义务、交互目标或类别未通过"
-      - "圈层、停止条件、运行时影响或可信度不满足发布要求"
+      - "validation_result 与独立重算的阻断事实不一致"
+      - "存在执行失败、覆盖缺口、圈层缺口或运行时影响时却声明 VALIDATION_PASS"
+      - "不存在阻断事实时却声明 VALIDATION_REJECT"
+    accepts:
+      - "与阻断事实一致的 VALIDATION_REJECT；completed_fail 或 completed_blocked 可通过 Validation 层一致性校验"
 
 decision_sources:
   - "代码影响分析.json"

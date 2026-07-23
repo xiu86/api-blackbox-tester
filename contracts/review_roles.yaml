@@ -1,15 +1,15 @@
 roles:
-  evidence_auditor:
-    purpose: "独立核验原始材料、可复算事实和决定性证据"
-  claim_falsifier:
-    purpose: "逐主张寻找反例、替代解释和可证伪路径，允许结论成立"
-  independent_judge:
-    purpose: "重新检查决定性证据并裁决事实、推理、风险和最终决定"
+  business_coverage_reviewer:
+    purpose: "核验业务场景、边界异常、权限和覆盖义务是否完整"
+  code_impact_reviewer:
+    purpose: "核验真实 Git 变更、技术传播路径和候选影响"
+  security_evidence_reviewer:
+    purpose: "核验安全影响、断言、DB/副作用和结果证据"
 
 isolation_requirements:
   - "三个不同 agent_id"
   - "三个不同 context_id"
-  - "独立形成初始判断后再进行交叉质询"
+  - "实际执行时使用隔离上下文；本地标签仅用于审计去重，不构成身份签名证明"
 
 dispute_states:
   active:
@@ -25,5 +25,5 @@ dispute_states:
 pass_requires:
   - "三名角色 decision 均为 pass"
   - "所有争议 status 均为 supports_report"
-  - "independent_judge 与 final_verdict 一致"
+  - "final_verdict 由三类职责结果推导"
   - "final_verdict 为 pass 且 executor_allowed 为 true"

@@ -1,6 +1,6 @@
 interface:
-  display_name: "风险分层测试用例评审"
-  short_description: "三名隔离 Agent 的证据化评审门禁"
-  default_prompt: "使用 $api-blackbox-test-reviewer 审议代码影响分析.json 和测试策略.json。先拆分原子主张，再创建证据审计、证伪、独立裁判三个不同 agent_id 和 context_id 的隔离 Agent；保存稳定争议 ID 和状态，完成交叉质询与决定性证据复核，把结果写入测试策略.json.review_state。任一角色阻塞、争议未闭合、裁判冲突或 executor_allowed 冲突都不得进入 executor。Markdown 仅生成视图，不参与门禁决策。"
+  display_name: "风险分层测试策略评审"
+  short_description: "业务覆盖、代码影响和安全证据三职责评审"
+  default_prompt: "使用 $api-blackbox-test-reviewer 审议代码影响分析.json 和测试策略.json。分别执行 business_coverage_reviewer、code_impact_reviewer、security_evidence_reviewer，把三类候选与 planner 候选取并集，保存稳定争议 ID、最终结论和 executor_allowed。实际使用隔离上下文，agent_id/context_id 仅作审计标签。"
 policy:
   allow_implicit_invocation: true

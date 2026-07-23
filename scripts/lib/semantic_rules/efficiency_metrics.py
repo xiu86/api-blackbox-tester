@@ -82,7 +82,7 @@ def validate(test_dir: Path) -> list[str]:
         value = metrics.get(field)
         if not isinstance(value, int) or value < 0:
             errors.append(f"效能指标必须是非负数: {field}")
-    if execution.get("release_decision") == "pass" and valueless:
+    if execution.get("validation_result") == "VALIDATION_PASS" and valueless:
         errors.append("发布通过时不得存在无覆盖价值的选中用例")
     return errors
 

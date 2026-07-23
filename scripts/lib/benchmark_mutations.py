@@ -108,7 +108,7 @@ def promote_candidate_without_basis(test_dir: Path) -> None:
     candidate.pop("exclusion_reason", None)
     impact["impact_candidates"].append(candidate)
     impact["discovery_planes"][0]["candidate_ids"].append(candidate["id"])
-    impact["reconciliation"]["primary_candidate_ids"].append(candidate["id"])
+    impact["reconciliation"]["planner_candidate_ids"].append(candidate["id"])
     _write(path, impact)
 
 
@@ -133,11 +133,11 @@ def tamper_report_counts(test_dir: Path) -> None:
     _write(path, execution)
 
 
-def failed_campaign_release_pass(test_dir: Path) -> None:
+def failed_campaign_validation_pass(test_dir: Path) -> None:
     path = test_dir / "执行证据.json"
     execution = _load(path)
     execution["test_campaign_status"] = "completed_fail"
-    execution["release_decision"] = "pass"
+    execution["validation_result"] = "VALIDATION_PASS"
     _write(path, execution)
 
 
@@ -204,12 +204,12 @@ def failed_activity_self_reports_pass(test_dir: Path) -> None:
     _write(path, execution)
 
 
-def failed_activity_release_pass(test_dir: Path) -> None:
+def failed_activity_validation_pass(test_dir: Path) -> None:
     path = test_dir / "执行证据.json"
     execution = _load(path)
     execution["activities"][0]["exit_code"] = 1
     execution["activities"][0]["status"] = "failed"
-    execution["release_decision"] = "pass"
+    execution["validation_result"] = "VALIDATION_PASS"
     _write(path, execution)
 
 
@@ -398,6 +398,57 @@ def malformed_obligation_result(test_dir: Path) -> None:
     _write(path, execution)
 
 
+def omit_untracked_git_scope(test_dir: Path) -> None:
+    repository = test_dir.parents[1]
+    untracked = repository / "api" / "untracked.go"
+    untracked.write_text("package api\n", encoding="utf-8")
+
+
+def omit_four_source_union_candidate(test_dir: Path) -> None:
+    path = test_dir / "代码影响分析.json"
+    impact = _load(path)
+    reconciliation = impact["reconciliation"]
+    candidate_id = "CAND-002"
+    for field in (
+        "planner_candidate_ids",
+        "business_coverage_candidate_ids",
+        "code_impact_candidate_ids",
+        "security_evidence_candidate_ids",
+    ):
+        reconciliation[field] = [
+            value for value in reconciliation[field] if value != candidate_id
+        ]
+    _write(path, impact)
+
+
+def unknown_assertion_type(test_dir: Path) -> None:
+    path = test_dir / "执行证据.json"
+    execution = _load(path)
+    execution["assertions"][0]["type"] = "body_contains"
+    _write(path, execution)
+
+
+def decision_rule_unknown_evidence(test_dir: Path) -> None:
+    path = test_dir / "测试策略.json"
+    policy = _load(path)
+    policy["combination_model"]["decision_rules"][0]["assertion_ids"].append(
+        "ASSERT-NOT-PRESENT"
+    )
+    _write(path, policy)
+
+
+def exceed_global_combination_budget(test_dir: Path) -> None:
+    path = test_dir / "测试策略.json"
+    policy = _load(path)
+    model = policy["combination_model"]
+    second_group = dict(model["interaction_groups"][0])
+    second_group["id"] = "GROUP-CREATE-IDENTITY-SECOND"
+    model["interaction_groups"].append(second_group)
+    # Each group has a search space of four, but the cumulative total is eight.
+    model["max_search_combinations"] = 7
+    _write(path, policy)
+
+
 OPERATORS: dict[str, Callable[[Path], None]] = {
     "noop": noop,
     "remove_required_interaction_coverage": remove_required_interaction_coverage,
@@ -412,14 +463,14 @@ OPERATORS: dict[str, Callable[[Path], None]] = {
     "stale_scope": stale_scope,
     "runtime_impact_without_expansion": runtime_impact_without_expansion,
     "tamper_report_counts": tamper_report_counts,
-    "failed_campaign_release_pass": failed_campaign_release_pass,
+    "failed_campaign_validation_pass": failed_campaign_validation_pass,
     "remove_deep_required_field": remove_deep_required_field,
     "blocked_role_final_pass": blocked_role_final_pass,
     "executor_permission_conflict": executor_permission_conflict,
     "remove_exception_permission_categories": remove_exception_permission_categories,
     "reuse_cross_interface_evidence": reuse_cross_interface_evidence,
     "failed_activity_self_reports_pass": failed_activity_self_reports_pass,
-    "failed_activity_release_pass": failed_activity_release_pass,
+    "failed_activity_validation_pass": failed_activity_validation_pass,
     "empty_machine_artifacts": empty_machine_artifacts,
     "remove_assertions": remove_assertions,
     "fail_assertion": fail_assertion,
@@ -439,6 +490,11 @@ OPERATORS: dict[str, Callable[[Path], None]] = {
     "db_unknown_case": db_unknown_case,
     "duplicate_request": duplicate_request,
     "malformed_obligation_result": malformed_obligation_result,
+    "omit_untracked_git_scope": omit_untracked_git_scope,
+    "omit_four_source_union_candidate": omit_four_source_union_candidate,
+    "unknown_assertion_type": unknown_assertion_type,
+    "decision_rule_unknown_evidence": decision_rule_unknown_evidence,
+    "exceed_global_combination_budget": exceed_global_combination_budget,
 }
 
 

@@ -13,12 +13,12 @@ description: 编码前接口黑盒测试方案 Skill。当用户需要在开发�
 
 ## 文件输出
 
-本阶段必须写入两份权威机器事实；Markdown 是可选生成视图：
+本阶段必须写入两份权威机器事实，并从机器事实生成必需的 `测试方案.md` 人类视图：
 
 ```text
 tests/【需求】_YYYYMMDD/代码影响分析.json
 tests/【需求】_YYYYMMDD/测试策略.json
-tests/【需求】_YYYYMMDD/测试方案.md  # 可选生成视图
+tests/【需求】_YYYYMMDD/测试方案.md  # 必需生成视图
 ```
 
 规则：
@@ -27,7 +27,7 @@ tests/【需求】_YYYYMMDD/测试方案.md  # 可选生成视图
 - `YYYYMMDD` 使用执行当天日期，例如 `20260428`；如果用户明确指定日期，以用户指定日期为准。
 - 文件名中的 `/`、空格、冒号、引号等不适合作为路径的字符应替换为 `_`。
 - 写入文件后，在回复中说明文件路径和方案摘要。
-- 无法写入两份 JSON 时必须阻塞；只写对话或 Markdown 不算完成。
+- 无法写入两份 JSON 或生成 `测试方案.md` 时必须阻塞；只写对话或只写 Markdown 不算完成。
 
 ## 风险圈层与最小充分策略
 
@@ -37,12 +37,12 @@ tests/【需求】_YYYYMMDD/测试方案.md  # 可选生成视图
 
 圈层判定必须满足有界完整性契约，不能由分析者直接填写一个“最大圈层”：
 
-1. 固定 `analysis_baseline`：记录 base/head commit、diff fingerprint、全部 changed path/symbol、Change Atom 映射和证据引用。基线内每个变更路径必须进入 Change Atom；范围变化必须重新生成基线。
+1. 固定 `analysis_baseline`：从 `base_commit` 到当前真实 Git 工作区重算范围，合并 `base..HEAD`、暂存、未暂存、删除和未跟踪文件。记录的 head、changed paths 和 diff fingerprint 只是对比声明；每个 Git 变更路径必须进入 Change Atom，范围变化必须重新生成基线。
 2. 完成八类 `discovery_planes`：入口面、调用图面、数据面、状态面、基础设施面、异步面、消费方契约面、运行历史面分别标记 `completed`、有证据的 `not_applicable` 或 `blocked`。任何平面缺失或仍阻塞都不能声称范围闭合。
 3. 先形成 `impact_candidates` 候选全集，再逐个处置为 `required`、`excluded` 或 `unresolved`。required 必须有传播路径、可观察影响和影响节点；excluded 必须有排除依据；unresolved 必须保留在爆炸范围与门禁中。关键候选至少需要两个独立发现来源。
 4. 传播路径每条边都记录 `boundary_ring` 与 `active`，节点圈层取从 Change Atom 到该节点的有效路径中最高语义边界。圈层由可观察影响跨越的系统边界推导，不按目录层级、调用跳数或主观风险直接指定。
 5. 对每个影响节点声明仍适用的传播边类型，并在 `frontier_closure` 中逐一记录 `expanded`、`closed`、有证据的 `excluded` 或 `unresolved`。关键搜索前沿不得 unresolved；没有候选不等于已闭合，必须有搜索证据与停止理由。
-6. 由另一分析视角完成独立候选发现并写入 `reconciliation`，合并主分析、二次分析和未解决候选；存在未合并候选时不得进入策略选择。
+6. 在 `reconciliation` 中记录 `planner_candidate_ids`；reviewer 再补充 `business_coverage_candidate_ids`、`code_impact_candidate_ids`、`security_evidence_candidate_ids`。四个集合的并集必须等于候选全集；存在未合并候选时不得进入策略选择。
 
 爆炸范围必须拆成三个可复算结论：`confirmed_max_ring` 是 required 候选实际到达的最高圈层；`mandatory_search_ring` 是硬触发器要求至少搜索到的圈层；`required_test_ring = max(confirmed_max_ring, mandatory_search_ring)`，并与 `测试策略.json.max_ring` 一致。搜索到某圈不代表圈内所有候选都要执行测试。
 
@@ -50,11 +50,11 @@ tests/【需求】_YYYYMMDD/测试方案.md  # 可选生成视图
 
 根据爆炸范围和风险选择 T0-T4，默认最大圈层分别为 R0-R4。以下硬触发器至少为 T3：`auth`、`tenant_isolation`、`money_asset`、`public_contract`、`shared_global`、`async_consistency`、`irreversible_write`、`low_confidence_high_fanout`；`schema_migration`、`global_permission`、`breaking_public_contract` 至少为 T4，不允许因预算或时间降级。
 
-每个必测影响节点都必须生成可验证的覆盖义务，例如契约、权限、状态、数据一致性、兼容性、安全、异步、性能或回滚事实。先生成候选用例，再选择最小充分用例集：每个选中用例必须覆盖至少一个其他选中用例不能覆盖的必测义务；没有独有覆盖时必须写明独立 Oracle、接口包装层、数据源或高风险冗余理由。排除用例必须记录原因。
+每个必测影响节点都必须生成可验证的覆盖义务，例如契约、权限、状态、数据一致性、兼容性、安全、异步、性能或回滚事实。先生成候选用例，再选择最小充分用例集：每个选中用例必须覆盖至少一个其他选中用例不能覆盖的必测义务；没有独有覆盖时必须写明可独立判断预期结果的依据、不同接口层、不同数据源或高风险冗余理由。排除用例必须记录原因。
 
 组合策略属于约束驱动的风险交互组，禁止接口级全局 pairwise。只有存在共享规则、状态、权限、数据、副作用、历史缺陷或本次影响证据的 factor 才能进入同一组；组内按 T0-T4 选择 `one-wise`、`pairwise`、`three-wise`、`decision-table` 或受限 `full-cartesian`。单字段非法默认使用单故障用例，其他字段保持标准有效值。
 
-必须显式记录 factor/level、`forbidden`/`requires` 约束、交互组、必测有效交互、决策规则、排除项、候选用例的 `factor_levels`/`interaction_ids`/`decision_rule_ids` 和 `coverage_proof`。必测有效交互覆盖率与必测决策规则覆盖率都必须为 100%；不可达目标只有具备约束、理由和证据引用时才可移出分母。预算不足只能合并用例、拆分交互组、拆分变更或请求人工决策，不能删除必测目标。
+必须显式记录 factor/level、`forbidden`/`requires` 约束、交互组、必测有效交互、决策规则、排除项、候选用例的 `factor_levels`/`interaction_ids`/`decision_rule_ids` 和 `coverage_proof`。业务决策规则必须预先绑定具体 `assertion_ids` 或 `db_check_ids`，不能只写自然语言预期。必测有效交互覆盖率与必测决策规则覆盖率都必须为 100%；不可达目标只有具备约束、理由和证据引用时才可移出分母。`max_search_combinations` 是全部必需交互组的累计搜索上限；预算不足只能合并用例、拆分交互组、拆分变更或请求人工决策，不能删除必测目标。
 
 `代码影响分析.json` 和 `测试策略.json` 必须符合 `contracts/` 中 schema，并使用相同 `scope_version`。Markdown 只能由这两份 JSON 生成且不参与门禁；范围变化时递增版本。
 

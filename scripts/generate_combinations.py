@@ -11,6 +11,7 @@ from lib.combination_model import (
     parse_model,
     target_risk_weight,
     valid_group_assignments,
+    validate_global_search_budget,
 )
 
 
@@ -18,6 +19,8 @@ def generate_minimal_assignments(policy: dict[str, Any]) -> dict[str, Any]:
     errors: list[str] = []
     model = parse_model(policy, errors)
     if model is None:
+        return {"cases": [], "uncovered_ids": [], "errors": errors}
+    if not validate_global_search_budget(model, errors):
         return {"cases": [], "uncovered_ids": [], "errors": errors}
 
     generated: list[dict[str, Any]] = []

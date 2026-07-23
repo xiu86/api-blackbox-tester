@@ -4,7 +4,7 @@
   "title": "黑盒执行证据事实源",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "scope_version", "case_results", "requests", "activities", "assertions", "db_checks", "obligation_results", "interaction_results", "category_results", "efficiency_metrics", "executed_max_ring", "new_runtime_impacts", "expansion_events", "test_campaign_status", "release_decision", "report_counts", "reliability"],
+  "required": ["schema_version", "scope_version", "case_results", "requests", "activities", "assertions", "db_checks", "obligation_results", "interaction_results", "category_results", "efficiency_metrics", "executed_max_ring", "new_runtime_impacts", "expansion_events", "test_campaign_status", "validation_result", "report_counts"],
   "properties": {
     "schema_version": {"const": 2},
     "scope_version": {"type": "integer", "minimum": 1},
@@ -60,7 +60,7 @@
         "properties": {
           "id": {"type": "string", "minLength": 1},
           "case_id": {"type": "string", "minLength": 1},
-          "type": {"type": "string", "minLength": 1},
+          "type": {"enum": ["status", "equals"]},
           "expected": {},
           "actual": {},
           "passed": {"type": "boolean"},
@@ -132,11 +132,22 @@
       "required": ["candidate_cases", "selected_cases", "executed_cases", "baseline_cases", "valueless_selected_cases", "test_reduction_rate", "duration_ms", "input_tokens", "output_tokens", "model_calls", "http_requests", "grpc_requests", "db_operations", "mcp_calls", "retry_count", "expansion_count", "manual_minutes"]
     },
     "executed_max_ring": {"enum": ["R0", "R1", "R2", "R3", "R4"]},
-    "new_runtime_impacts": {"type": "array"},
-    "expansion_events": {"type": "array"},
+    "new_runtime_impacts": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "expansion_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["impact_ids", "from_scope_version", "to_scope_version"],
+        "properties": {
+          "impact_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "from_scope_version": {"type": "integer", "minimum": 1},
+          "to_scope_version": {"type": "integer", "minimum": 2}
+        }
+      }
+    },
     "test_campaign_status": {"enum": ["completed_pass", "completed_fail", "completed_blocked"]},
-    "release_decision": {"enum": ["pass", "reject"]},
-    "report_counts": {"type": "object"},
-    "reliability": {"type": "object"}
+    "validation_result": {"enum": ["VALIDATION_PASS", "VALIDATION_REJECT"]},
+    "report_counts": {"type": "object"}
   }
 }

@@ -1,7 +1,7 @@
 {
   "name": "api-blackbox-tester",
   "version": "0.10.0",
-  "description": "用于编排接口黑盒测试全流程的 Codex 插件；以三份 JSON 为唯一事实源，支持 Change Atom、R0-R4、T0-T4、约束组合、scope_version、三名隔离 Agent 评审及 Contract、Semantic、Review、Release 四层门禁。",
+  "description": "用于编排接口黑盒测试全流程的 Codex 插件；代码影响分析.json、测试策略.json、执行证据.json 共享 scope_version，测试方案.md 和测试报告.md 是生成视图，按 Contract、Semantic、Review、Validation 四层校验。",
   "author": {
     "name": "xiu86",
     "url": "https://github.com/xiu86"
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "接口黑盒测试助手",
     "shortDescription": "编排接口黑盒测试的机器事实、隔离评审、执行证据和四层门禁",
-    "longDescription": "planner 把代码改动拆成 Change Atom，形成 R0-R4 影响圈层、T0-T4 风险策略、覆盖义务和最小充分用例集；组合覆盖使用约束驱动的风险交互组，禁止接口级全局 pairwise，要求必测有效交互覆盖率与必测决策规则覆盖率均为 100%；reviewer 由证据审计、证伪、独立裁判三个隔离 Agent 审议原子主张并把争议状态写入 review_state；executor 记录每个接口的独立证据、活动 exit_code/status、正常/边界/异常/权限类别、DB/副作用、interaction_results 和 efficiency_metrics；代码影响分析.json、测试策略.json、执行证据.json 是唯一事实源，Markdown 仅生成视图。最终按 Contract、Semantic、Review、Release 四层门禁形成测试活动状态和发布决定，并以 mutation_score、false_reject_rate、critical_escape_rate 验证已声明逃逸。",
+    "longDescription": "planner 从真实 Git 工作区完成八类发现、R0-R4、T0-T4 和四来源候选并集；reviewer 要求 business_coverage_reviewer、code_impact_reviewer、security_evidence_reviewer 三条隔离上下文记录；executor 记录可复算断言、DB/副作用和运行时扩圈；代码影响分析.json、测试策略.json、执行证据.json 是机器事实，测试方案.md、测试报告.md 是生成视图。最终按 Contract、Semantic、Review、Validation 四层重算 validation_result，并以 mutation_score、false_reject_rate、critical_escape_rate 和样本数量描述质量。",
     "developerName": "xiu86",
     "category": "开发工具",
     "capabilities": [
@@ -38,9 +38,9 @@
       "数据库校验",
       "覆盖率评估",
       "测试成果汇报",
-      "覆盖可信度",
-      "证据可信度",
-      "综合可信度",
+      "覆盖事实重算",
+      "证据一致性重算",
+      "客观质量计数",
       "根因分析",
       "复验计划",
       "测试报告",
@@ -57,16 +57,16 @@
       "决策规则覆盖",
       "执行效率度量",
       "变异质量基准",
-      "三名隔离 Agent 评审",
-      "原子主张证伪",
+      "三职责隔离上下文评审",
+      "四来源候选对账",
       "证据包",
       "非通过闭环"
     ],
     "defaultPrompt": [
       "使用 $api-blackbox-tester 基于需求、技术方案和代码变更，优先选择当前项目可用的结构化路由分析工具输出结构化路由影响分析，再输出变更代码影响接口清单、风险驱动用例、断言计划和证据采集计划。",
-      "使用 $api-blackbox-tester 创建证据审计、证伪、独立裁判三个隔离 Agent，闭合争议并判断是否允许执行。",
-      "使用 $api-blackbox-tester 执行真实接口请求，记录断言执行记录、证据包、DB/副作用证据和跨接口一致性证据。",
-      "使用 $api-blackbox-tester 输出覆盖可信度、证据可信度、综合可信度、非通过闭环和最终测试报告。"
+      "使用 $api-blackbox-tester 在隔离上下文中执行 business_coverage_reviewer、code_impact_reviewer、security_evidence_reviewer，闭合争议并判断是否允许执行。",
+      "使用 $api-blackbox-tester 执行真实接口请求，记录可复算断言、DB/副作用证据和运行时扩圈。",
+      "使用 $api-blackbox-tester 输出客观比例与数量、validation_result 和最终测试报告。"
     ],
     "brandColor": "#0F766E"
   }

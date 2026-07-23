@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -14,6 +15,21 @@ JSON_TYPES = {
     "integer": int,
     "boolean": bool,
 }
+
+
+def json_equal(left: object, right: object) -> bool:
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, dict):
+        return left.keys() == right.keys() and all(
+            json_equal(left[key], right[key]) for key in left
+        )
+    if isinstance(left, list):
+        return len(left) == len(right) and all(
+            json_equal(left_item, right_item)
+            for left_item, right_item in zip(left, right)
+        )
+    return left == right
 
 
 def load_json(test_dir: Path, filename: str, errors: list[str]) -> dict[str, Any]:
@@ -176,4 +192,13 @@ def validate_evidence_ref(test_dir: Path, reference: Any) -> str | None:
     text = str(reference or "").strip()
     if len(text) < 3:
         return f"证据引用必须是非空定位符: {text or '<empty>'}"
-    return None
+    for filename in ("测试方案.md", "测试报告.md"):
+        prefix = f"{filename}#"
+        if text.startswith(prefix) and len(text) > len(prefix):
+            return None
+    if re.fullmatch(r"[a-z][a-z0-9-]*://.+", text):
+        return None
+    return (
+        "证据引用必须是 JSON 内部定位符或测试方案/测试报告锚点: "
+        f"{text}"
+    )

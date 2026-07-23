@@ -6,10 +6,11 @@ facts:
 stages:
   planner:
     writes: ["代码影响分析.json", "测试策略.json"]
+    writes_generated_views: ["测试方案.md"]
     next: reviewer
   reviewer:
     writes: ["测试策略.json#review_state"]
-    requires_roles: ["evidence_auditor", "claim_falsifier", "independent_judge"]
+    requires_roles: ["business_coverage_reviewer", "code_impact_reviewer", "security_evidence_reviewer"]
     next: executor
   executor:
     requires: "测试策略.json#review_state.executor_allowed=true"
@@ -17,9 +18,10 @@ stages:
     next: reporter
   reporter:
     reads: ["代码影响分析.json", "测试策略.json", "执行证据.json"]
-    writes_generated_views: ["测试方案.md", "测试用例评审.md", "执行记录.md", "测试报告.md"]
+    writes_generated_views: ["测试报告.md"]
+    generates_views_before_gates: true
 
-gate_order: ["contract", "semantic", "review", "release"]
+gate_order: ["contract", "semantic", "review", "validation"]
 
 scope:
   version_field: "scope_version"

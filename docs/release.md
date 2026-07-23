@@ -1,61 +1,48 @@
 # 发布流程
 
-当前仓库没有构建流水线。一次发布代表插件元数据、Skill 文件和文档的一个版本化更新。
+本页描述仓库维护者在发布插件包前应验证的内容。插件产生的 `validation_result` 仅校验测试事实，不替代组织审批。
 
 ## 版本规则
 
-使用语义化版本：
+- `MAJOR`：不兼容的 Skill 或 artifact 契约变化。
+- `MINOR`：新增能力或流程变化。
+- `PATCH`：修复与文档更新。
 
-- `MAJOR`：不兼容的 Skill 行为变化，或公开 Skill 名称变更。
-- `MINOR`：新增能力、输出章节或兼容性的流程变化。
-- `PATCH`：文字修正、问题修复、元数据修正或文档更新。
+`.codex-plugin/plugin.json` 与 `.claude-plugin/plugin.json` 必须一致。本轮协议收敛不提升版本，仍为 `0.10.0`。
 
-当前版本同时记录在 `.codex-plugin/plugin.json` 和 `.claude-plugin/plugin.json`，两个清单必须保持一致。
+## 当前协议检查
 
-## v0.10 约束组合与质量发布门禁
+发布包必须一致描述：
 
-发布包必须同时包含 Change Atom 影响分析、R0-R4 圈层、T0-T4 策略、覆盖义务和最小充分选择规则。`代码影响分析.json`、`测试策略.json`、`执行证据.json` 通过 `scope_version` 绑定；测试活动状态与发布决定必须独立，失败或阻塞活动只能 `RELEASE_REJECT`。
+- `代码影响分析.json`、`测试策略.json`、`执行证据.json` 是三个机器事实源，共享 `scope_version`。
+- `测试方案.md` 和 `测试报告.md` 是仅有的 Markdown 视图，必需但不参与门禁判断。
+- planner 必须生成 `测试方案.md`；reporter 必须先从三个 JSON 生成或刷新 `测试报告.md`，再执行四层校验。
+- planner 从真实 Git 重算 `base..HEAD`、暂存、未暂存、删除和未跟踪路径，并完成八类 discovery planes。
+- `planner_candidate_ids`、`business_coverage_candidate_ids`、`code_impact_candidate_ids`、`security_evidence_candidate_ids` 的并集等于候选全集。
+- T0-T4 均包含 `business_coverage_reviewer`、`code_impact_reviewer`、`security_evidence_reviewer` 三条记录，结论写入 `review_state`，执行许可为 `executor_allowed`。
+- 三条记录应在隔离上下文中分别产生；本地 `agent_id/context_id` 只供审计，不能密码学证明身份或独立性。
+- 运行时新影响触发结构化扩圈，并使 `scope_version` 恰好加一。
+- 业务规则引用具体 `assertion_ids` 或 `db_check_ids`；未知断言类型失败关闭，状态和值比较可独立重算。
+- `max_search_combinations` 是整个策略的全局累计组合搜索上限。
+- `validation_result` 由阻断事实重算，只能是 `VALIDATION_PASS` 或 `VALIDATION_REJECT`。
 
-风险圈层必须提供有界完整性证明：`analysis_baseline` 完整映射变更，八类 `discovery_planes` 完成或有证据地不适用，`impact_candidates` 全部处置，`frontier_closure` 无关键未解决前沿，`reconciliation.unmerged_candidate_ids` 为空，且 `required_test_ring = max(confirmed_max_ring, mandatory_search_ring)` 可独立复算。任一条件失败都不得用总分、覆盖率或有条件通过绕过。
+## 四层检查
 
-组合覆盖必须使用约束驱动的风险交互组，禁止接口级全局 pairwise。发布通过时必测有效交互覆盖率和必测决策规则覆盖率都为 100%，排除项均有约束、理由与证据；`interaction_results` 必须由选中且通过的用例支撑，`efficiency_metrics` 必须与执行事实一致且无价值选中用例为 0。
+`scripts/validate_all.py` 按 Contract、Semantic、Review、Validation 顺序运行。任何层失败都要保留真实失败证据，不能用主观评分、总分阈值或 Markdown 文本绕过。
 
-质量基准必须满足 manifest 阈值：`mutation_score` 不低于下限、`false_reject_rate` 不高于上限、`critical_escape_rate` 为 0。公开基准只证明内置合成样本和变异算子的门禁行为，不能据此宣称已经完成真实项目验证。
+## 发布前命令
 
-三份 JSON 是唯一门禁事实源；Markdown 仅生成视图。发布检查固定执行 Contract、Semantic、Review、Release 四层，并覆盖深层 Schema、统一 `scope_version`、隔离评审、活动失败和最终放行一致性。
-
-## 发布检查清单
-
-1. 更新 `.codex-plugin/plugin.json` 和 `.claude-plugin/plugin.json` 中的版本号，并确认两者一致。
-2. 更新 `CHANGELOG.md`。
-3. 检查所有变更过的 `SKILL.md` front matter 是否准确。
-4. 检查所有变更过的 `agents/openai.yaml` 中的提示词和依赖声明是否一致。
-5. 验证四阶段交付物仍然可以衔接：
-   - planner 写入 `代码影响分析.json` 和 `测试策略.json`，包含 Change Atom、八类发现平面、候选影响、搜索前沿闭合、R0-R4、T0-T4、三个范围值、硬触发器、覆盖义务和最小充分用例集。
-   - reviewer 使用证据审计、证伪、独立裁判三个隔离 Agent，把稳定争议状态、最终结论和 `executor_allowed` 写入 `测试策略.json.review_state`。
-   - executor 写入 `执行证据.json`，记录当前 `scope_version` 的请求、活动退出码、断言、DB/副作用、类别结果、义务结果、`interaction_results`、`efficiency_metrics` 和自适应扩圈。
-   - reporter 从同一范围的三份 JSON 生成有界完整性、测试活动状态和发布决定视图。
-   - reporter 通过结论前执行自动门禁脚本，并输出覆盖可信度、证据可信度和综合可信度。
-   - reporter 非通过结论输出根因分析、解决建议、责任阶段、复验范围和发布拒绝原因，开发修复由对应开发流程处理。
-6. 验证三个权威 JSON 已写入同一目录；四个 Markdown 视图可按需生成，但不参与门禁。
-7. 确认 README 和 docs 已描述新的行为。
-8. 分别验证 Codex 和 Claude Code 插件清单，再按目标平台的插件分发方式打包或发布。
-9. 运行 `python3 scripts/validate_docs_sync.py`，确认双平台版本、README 徽章、Claude commands、MCP HTTP 配置和风险分层术语一致。
-10. 运行 `python3 scripts/run_quality_benchmark.py benchmarks/manifest.json`，确认变异得分、误杀率和关键逃逸率达标。
-
-## 手工验证场景
-
-使用一个小型接口变更依次运行：
-
-```text
-使用 $api-blackbox-test-planner 输出测试方案。
-使用 $api-blackbox-test-reviewer 评审测试方案。
-使用 $api-blackbox-test-executor 在评审通过后按测试方案执行真实请求。
-使用 $api-blackbox-test-reporter 根据方案、评审结论和证据输出报告。
+```bash
+python3 scripts/validate_docs_sync.py
+pytest -q tests
+python3 scripts/run_quality_benchmark.py benchmarks/manifest.json
 ```
 
-如果 reviewer 无法将评审意见关联回 planner 的用例 ID 或链路 ID，或 reporter 无法将 executor 证据关联回 planner 的用例 ID 或链路 ID，则不应发布。
+质量 benchmark 在隔离临时 Git 仓库内创建基线提交、忽略 artifact 目录，并生成本地 `api/user.go` 合成变化。检查指标只有 `mutation_score`、`false_reject_rate`、`critical_escape_rate` 及其样本数量；不使用主观综合分数。
 
-如果 reporter 对失败、部分通过、阻塞或剩余风险没有输出根因分析、解决建议和复验范围，则不应发布。
+发布前还应检查：
 
-如果任一阶段只在对话或 Markdown 中输出结果、没有写入对应权威 JSON，也不应发布。
+1. 两个平台清单、README 徽章、commands、contracts、Skills 和 references 口径一致。
+2. 三个 JSON 和两个 Markdown 能在同一目录完成端到端验证。
+3. 有效样本误拒数为零，关键变异逃逸数为零，所有非等价变异被检出。
+4. 当前变更没有引入兼容模式、调度器、服务、额外 artifact、时间预算或身份签名。

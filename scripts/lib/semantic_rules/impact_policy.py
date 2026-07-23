@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from lib.git_scope import GitScopeError, derive_git_scope
 from lib.machine_artifacts import (
     RINGS,
     load_json,
@@ -170,6 +171,35 @@ def validate(test_dir: Path) -> list[str]:
             impact.get("analysis_commit", "")
         ):
             errors.append("变更基线 head_commit 与 analysis_commit 不一致")
+        try:
+            git_scope = derive_git_scope(
+                test_dir, str(baseline.get("base_commit", ""))
+            )
+        except GitScopeError as exc:
+            errors.append(f"[{exc.code}] {exc}")
+        else:
+            declared_head = str(baseline.get("head_commit", ""))
+            if declared_head != git_scope.head_commit or str(
+                impact.get("analysis_commit", "")
+            ) != git_scope.head_commit:
+                errors.append(
+                    "[GIT-HEAD-COMMIT] 自报 HEAD 与当前仓库不一致: "
+                    f"declared={declared_head} actual={git_scope.head_commit}"
+                )
+            derived_paths = set(git_scope.changed_paths)
+            if changed_paths != derived_paths:
+                errors.append(
+                    "[GIT-SCOPE-MISMATCH] 自报变更路径与 Git 重算不一致: "
+                    f"missing={sorted(derived_paths - changed_paths)} "
+                    f"extra={sorted(changed_paths - derived_paths)}"
+                )
+            declared_fingerprint = str(baseline.get("diff_fingerprint", ""))
+            if declared_fingerprint != git_scope.diff_fingerprint:
+                errors.append(
+                    "[GIT-SCOPE-FINGERPRINT] 自报变更指纹与 Git 重算不一致: "
+                    f"declared={declared_fingerprint} "
+                    f"actual={git_scope.diff_fingerprint}"
+                )
         ref_error = validate_evidence_ref(test_dir, baseline.get("evidence_ref"))
         if ref_error:
             errors.append(f"变更分析基线 {ref_error}")
@@ -295,6 +325,10 @@ def validate(test_dir: Path) -> list[str]:
                 errors.append(f"排除影响候选缺少排除依据: {candidate_id}")
         elif disposition == "unresolved":
             unresolved_candidate_ids.add(candidate_id)
+            if candidate.get("critical") is True:
+                errors.append(
+                    f"[IMPACT-CRITICAL-UNRESOLVED] 关键影响候选仍未解决: {candidate_id}"
+                )
         else:
             errors.append(f"影响候选处置状态非法: {candidate_id} {disposition}")
 
@@ -403,16 +437,18 @@ def validate(test_dir: Path) -> list[str]:
     if isinstance(reconciliation, dict):
         if reconciliation.get("status") != "completed":
             errors.append("独立影响复核尚未完成")
-        primary = _string_set(
-            reconciliation.get("primary_candidate_ids"),
-            "reconciliation.primary_candidate_ids",
-            errors,
+        source_fields = (
+            "planner_candidate_ids",
+            "business_coverage_candidate_ids",
+            "code_impact_candidate_ids",
+            "security_evidence_candidate_ids",
         )
-        secondary = _string_set(
-            reconciliation.get("secondary_candidate_ids"),
-            "reconciliation.secondary_candidate_ids",
-            errors,
-        )
+        source_sets = {
+            field: _string_set(
+                reconciliation.get(field), f"reconciliation.{field}", errors
+            )
+            for field in source_fields
+        }
         unmerged = _string_set(
             reconciliation.get("unmerged_candidate_ids"),
             "reconciliation.unmerged_candidate_ids",
@@ -423,11 +459,17 @@ def validate(test_dir: Path) -> list[str]:
             "reconciliation.unresolved_candidate_ids",
             errors,
         )
-        for candidate_id in primary | secondary | unresolved:
+        reconciled_candidates = set().union(*source_sets.values())
+        for candidate_id in reconciled_candidates | unresolved:
             if candidate_id not in candidates:
                 errors.append(f"独立复核引用未知影响候选: {candidate_id}")
-        if primary | secondary != set(candidates):
-            errors.append("独立复核候选并集与影响候选全集不一致")
+        if reconciled_candidates != set(candidates):
+            errors.append(
+                "[IMPACT-CANDIDATE-UNION] planner 与三类评审候选并集"
+                "与影响候选全集不一致: "
+                f"missing={sorted(set(candidates) - reconciled_candidates)} "
+                f"extra={sorted(reconciled_candidates - set(candidates))}"
+            )
         if unmerged:
             errors.append(f"独立复核仍有未合并影响候选: {sorted(unmerged)}")
         if unresolved != unresolved_candidate_ids:

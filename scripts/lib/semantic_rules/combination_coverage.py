@@ -9,6 +9,7 @@ from lib.combination_model import (
     assignment_signature,
     derive_group_target_signatures,
     parse_model,
+    validate_global_search_budget,
 )
 from lib.machine_artifacts import load_json, unique_ids, validate_evidence_ref
 
@@ -26,6 +27,8 @@ def validate(test_dir: Path) -> list[str]:
         errors.append("接口级全局 combination_strategy 已废弃，必须使用 combination_model.interaction_groups")
     model = parse_model(policy, errors)
     if model is None:
+        return errors
+    if not validate_global_search_budget(model, errors):
         return errors
 
     declared_by_group: dict[str, set[tuple[tuple[str, str], ...]]] = {}

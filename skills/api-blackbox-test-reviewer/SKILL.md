@@ -1,123 +1,41 @@
 ---
 name: api-blackbox-test-reviewer
-description: 测试策略隔离评审门禁 Skill。在 planner 与 executor 之间，将重大结论拆成原子主张，由证据审计、证伪和独立裁判三个隔离 Agent 核验，并把争议状态和 executor 许可写回 测试策略.json.review_state。
+description: 测试策略三职责评审门禁。用于核验影响范围、业务覆盖、技术传播、安全与执行证据，并决定是否允许进入执行阶段。
 ---
 
-# 测试策略隔离评审门禁
+# 接口黑盒测试策略评审
 
-## 目标
+## 输入与输出
 
-最大化错误测试结论被发现的概率，同时降低角色共谋、证据污染、问题遗漏和虚假共识。评审对象是机器事实与原始材料，不是 Markdown 文案质量。
+读取同一 `scope_version` 的 `代码影响分析.json` 和 `测试策略.json`，把结论写回 `测试策略.json.review_state`，并把三类评审发现的候选 ID 写入 `代码影响分析.json.reconciliation`。不生成额外评审 Markdown。
 
-## 权威输入与输出
+## 三类职责
 
-权威输入：
+T0-T4 一律需要三条记录：
 
-- `代码影响分析.json`
-- `测试策略.json`
-- 需求、代码、接口契约、配置和可复现结果等原始材料
+1. `business_coverage_reviewer`：核验业务场景、正常/边界/异常/权限类别、状态与数据边界、覆盖义务和用例映射。
+2. `code_impact_reviewer`：基于真实 Git 范围核验直接和扩散影响、八类来源、传播边、搜索前沿和技术依赖。
+3. `security_evidence_reviewer`：核验安全影响、断言设计、DB/副作用、证据定位和结果是否可重算。
 
-权威输出：
+三条职责应使用隔离上下文独立检查原始材料，再交换决定性证据。`agent_id/context_id` 只用于记录去重，不得声称它们能证明真实身份或不可伪造的上下文独立。
 
-- 更新后的 `测试策略.json.review_state`
+## 候选对账
 
-`测试用例评审.md` 只能由 `review_state` 生成，属于人类阅读视图，不参与 Contract、Semantic、Review、Release 任一门禁决策。
+`reconciliation` 必须包含：
 
-## 原子主张
+- `planner_candidate_ids`
+- `business_coverage_candidate_ids`
+- `code_impact_candidate_ids`
+- `security_evidence_candidate_ids`
 
-评审前必须把重大结论拆为：
+四个集合的并集必须等于 `impact_candidates`。任何新候选都必须进入全集并处置为 `required`、有证据的 `excluded` 或 `unresolved`；关键候选不得保持 `unresolved`。
 
-```text
-主张 -> 证据 -> 推理过程 -> 结论 -> 影响
-```
+## 评审规则
 
-事实主张、风险等级判断和发布决策必须分开审议。提出主张的一方承担初始举证责任；反驳方必须给出反证、反例或替代解释，也允许明确输出“该项成立”。
+- 每项争议使用稳定 ID，记录主张、证据、状态和解决结论。
+- 最终 `pass` 要求三类职责均为 `pass`，且所有争议均为 `supports_report`。
+- 任一职责 `reject` 时最终结论为 `reject`；没有拒绝但存在 `needs_evidence` 时为 `insufficient_evidence`。
+- `executor_allowed` 仅在最终结论为 `pass` 时为 `true`。
+- 评审不能修改被测业务实现，也不能通过降低圈层或删除义务获得通过。
 
-证据优先级固定为：
-
-```text
-可复现运行结果
-> 当前代码和配置
-> 可复算统计
-> 明确的风险或成本模型
-> 工程经验推断
-> 主观观点
-```
-
-## 三名隔离 Agent
-
-必须创建三个不同 `agent_id`、三个不同 `context_id` 的 Agent：
-
-1. `evidence_auditor`：独立检查原始材料，核验事实可复现性、引用有效性和统计可复算性。
-2. `claim_falsifier`：在看到其他角色结论前形成先验判断，逐主张寻找反例、真实触发路径、替代解释和可推翻证据。
-3. `independent_judge`：在双方完成交叉质询后，亲自重新检查决定性证据，分别判断事实、推理、风险等级和最终决策。
-
-测试策略作者不能兼任证伪者或裁判。同一上下文中的角色扮演不满足隔离要求。
-
-## 执行顺序
-
-1. 固定 `scope_version`、原始材料清单和原子主张清单。
-2. 证据审计 Agent 与证伪 Agent 隔离形成第一轮结论。
-3. 双方仅围绕稳定争议 ID 交换质询和补证请求。
-4. 将每个争议更新为 `open`、`responded`、`needs_evidence`、`partially_resolved`、`supports_report`、`overturns_report` 或 `unresolved`。
-5. 独立裁判复核决定性证据，输出 `pass`、`reject` 或 `needs_evidence`。
-6. 把角色身份、上下文、结论、证据引用、争议状态、最终结论和 `executor_allowed` 原子写回 `测试策略.json.review_state`。
-7. 运行 `python3 scripts/validate_all.py <测试目录>`；Review 层失败时不得进入 executor。
-
-轮次不是结束依据。只有重大主张已回应、决定性证据已核验、反例和替代解释已处理、事实分歧与价值分歧已分开，才能结束。达到轮次上限但证据未闭合时必须保留 `unresolved`，不得强行共识。
-
-## review_state 契约
-
-```json
-{
-  "reviewers": [
-    {
-      "role": "evidence_auditor",
-      "agent_id": "AUDITOR-001",
-      "context_id": "CTX-AUDITOR-001",
-      "decision": "pass",
-      "evidence_refs": ["claim://CLM-001/evidence-audit"]
-    },
-    {
-      "role": "claim_falsifier",
-      "agent_id": "FALSIFIER-001",
-      "context_id": "CTX-FALSIFIER-001",
-      "decision": "pass",
-      "evidence_refs": ["claim://CLM-001/falsification"]
-    },
-    {
-      "role": "independent_judge",
-      "agent_id": "JUDGE-001",
-      "context_id": "CTX-JUDGE-001",
-      "decision": "pass",
-      "evidence_refs": ["claim://CLM-001/judgment"]
-    }
-  ],
-  "disputes": [
-    {
-      "id": "DSP-001",
-      "claim_id": "CLM-001",
-      "status": "supports_report",
-      "evidence_refs": ["claim://CLM-001/decisive-evidence"],
-      "resolution": "决定性证据已独立复核"
-    }
-  ],
-  "final_verdict": "pass",
-  "executor_allowed": true
-}
-```
-
-## 硬门禁
-
-以下任一条件成立时不得进入 executor：
-
-- 缺少任一隔离角色，或 `agent_id` / `context_id` 重复。
-- 任一角色为 `reject` 或 `needs_evidence`，最终却声明 `pass`。
-- 任一争议未达到终态，或终态不是 `supports_report`，最终却声明 `pass`。
-- 独立裁判结论与 `final_verdict` 不一致。
-- `executor_allowed` 与 `final_verdict` 冲突。
-- `scope_version` 在评审期间变化但未重新启动隔离评审。
-
-## Markdown 视图
-
-评审结束后可以按 [review-template.md](references/review-template.md) 生成 `测试用例评审.md`。修改或删除该 Markdown 不得改变门禁结果；需要改变结论时必须修改权威事实并重新评审。
+评审完成后运行 `scripts/validate_all.py`。Review 层失败时不得进入 executor。
