@@ -72,6 +72,132 @@ def validate(test_dir: Path) -> list[str]:
                 f"[REVIEW-DISPUTE-BLOCK] 非支持报告的争议不得形成 PASS: {dispute_id} {status}"
             )
 
+    convergence = state.get("convergence")
+    if not isinstance(convergence, dict):
+        errors.append("[REVIEW-CONVERGENCE] review_state 缺少 convergence")
+    else:
+        if convergence.get("discovery_closed") is not True:
+            errors.append("[REVIEW-CONVERGENCE] 首次评审完成后必须冻结争议集合")
+
+        frozen_values = convergence.get("frozen_dispute_ids", [])
+        frozen_ids = {
+            str(value) for value in frozen_values if isinstance(value, str) and value
+        }
+        if (
+            not isinstance(frozen_values, list)
+            or not frozen_values
+            or len(frozen_ids) != len(frozen_values)
+        ):
+            errors.append("[REVIEW-CONVERGENCE] frozen_dispute_ids 必须是非空且唯一的 ID 列表")
+        unknown_frozen = frozen_ids - dispute_ids
+        if unknown_frozen:
+            errors.append(
+                "[REVIEW-CONVERGENCE] 冻结集合引用未知争议: "
+                f"{sorted(unknown_frozen)}"
+            )
+
+        closure_round = convergence.get("closure_round")
+        if type(closure_round) is not int or not 0 <= closure_round <= 1:
+            errors.append("[REVIEW-CONVERGENCE] closure_round 只能为 0 或 1")
+        replan_count = convergence.get("automatic_replan_count")
+        if type(replan_count) is not int or not 0 <= replan_count <= 1:
+            errors.append("[REVIEW-CONVERGENCE] automatic_replan_count 不得超过 1")
+
+        required_obligations = {
+            str(item.get("id"))
+            for item in policy.get("coverage_obligations", [])
+            if isinstance(item, dict) and item.get("required") is True
+        }
+        frozen_obligation_values = convergence.get("frozen_obligation_ids", [])
+        frozen_obligation_ids = {
+            str(value)
+            for value in frozen_obligation_values
+            if isinstance(value, str) and value
+        }
+        if (
+            not isinstance(frozen_obligation_values, list)
+            or not frozen_obligation_values
+            or len(frozen_obligation_ids) != len(frozen_obligation_values)
+        ):
+            errors.append(
+                "[REVIEW-CONVERGENCE] frozen_obligation_ids 必须是非空且唯一的 ID 列表"
+            )
+        removed_after_freeze = frozen_obligation_ids - required_obligations
+        if removed_after_freeze:
+            errors.append(
+                "[REVIEW-CONVERGENCE] 冻结后的必测覆盖义务不得删除: "
+                f"{sorted(removed_after_freeze)}"
+            )
+
+        critical_ids: set[str] = set()
+        critical_obligation_ids: set[str] = set()
+        critical_escapes = convergence.get("critical_escapes", [])
+        if not isinstance(critical_escapes, list):
+            errors.append("[REVIEW-CONVERGENCE] critical_escapes 必须是数组")
+            critical_escapes = []
+        for escape in critical_escapes:
+            if not isinstance(escape, dict):
+                errors.append("[REVIEW-CONVERGENCE] critical_escape 必须是对象")
+                continue
+            dispute_id = str(escape.get("dispute_id", ""))
+            if not dispute_id or dispute_id in critical_ids:
+                errors.append(
+                    f"[REVIEW-CONVERGENCE] critical_escape 争议 ID 缺失或重复: {dispute_id}"
+                )
+            critical_ids.add(dispute_id)
+            if dispute_id not in dispute_ids:
+                errors.append(
+                    "[REVIEW-CONVERGENCE] critical_escape 引用未知争议: "
+                    f"{dispute_id or '<empty>'}"
+                )
+            obligation_id = str(escape.get("obligation_id", ""))
+            if obligation_id not in required_obligations:
+                errors.append(
+                    "[REVIEW-CONVERGENCE] critical_escape 必须引用新增必测覆盖义务: "
+                    f"{dispute_id} {obligation_id or '<empty>'}"
+                )
+            if obligation_id in frozen_obligation_ids:
+                errors.append(
+                    "[REVIEW-CONVERGENCE] critical_escape 不得复用冻结前已有义务: "
+                    f"{dispute_id} {obligation_id}"
+                )
+            if not obligation_id or obligation_id in critical_obligation_ids:
+                errors.append(
+                    "[REVIEW-CONVERGENCE] critical_escape 覆盖义务 ID 缺失或重复: "
+                    f"{obligation_id or '<empty>'}"
+                )
+            critical_obligation_ids.add(obligation_id)
+            refs = escape.get("propagation_evidence_refs", [])
+            if not isinstance(refs, list) or not refs or any(
+                not isinstance(ref, str) or not ref.strip() for ref in refs
+            ):
+                errors.append(
+                    "[REVIEW-CONVERGENCE] critical_escape 缺少真实传播证据: "
+                    f"{dispute_id}"
+                )
+            gap_refs = escape.get("coverage_gap_evidence_refs", [])
+            if not isinstance(gap_refs, list) or not gap_refs or any(
+                not isinstance(ref, str) or not ref.strip() for ref in gap_refs
+            ):
+                errors.append(
+                    "[REVIEW-CONVERGENCE] critical_escape 缺少现有用例覆盖缺口证据: "
+                    f"{dispute_id}"
+                )
+
+        added_after_freeze = dispute_ids - frozen_ids
+        if added_after_freeze != critical_ids:
+            errors.append(
+                "[REVIEW-CONVERGENCE] 冻结后新增争议必须且只能来自 critical_escape: "
+                f"added={sorted(added_after_freeze)} critical={sorted(critical_ids)}"
+            )
+        added_obligations = required_obligations - frozen_obligation_ids
+        if added_obligations != critical_obligation_ids:
+            errors.append(
+                "[REVIEW-CONVERGENCE] 冻结后新增必测义务必须且只能来自 critical_escape: "
+                f"added={sorted(added_obligations)} "
+                f"critical={sorted(critical_obligation_ids)}"
+            )
+
     expected_executor_allowed = final_verdict == "pass"
     if state.get("executor_allowed") is not expected_executor_allowed:
         errors.append(

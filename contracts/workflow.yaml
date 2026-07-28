@@ -10,6 +10,8 @@ stages:
   reviewer:
     writes: ["测试策略.json#review_state"]
     requires_roles: ["evidence_auditor", "claim_falsifier", "independent_judge"]
+    validator: "scripts/validate_review.py"
+    convergence: "一次发现、冻结争议、一次批量修复、增量复核"
     next: executor
   executor:
     requires: "测试策略.json#review_state.executor_allowed=true"
@@ -18,6 +20,7 @@ stages:
   reporter:
     reads: ["代码影响分析.json", "测试策略.json", "执行证据.json"]
     writes_generated_views: ["测试方案.md", "测试用例评审.md", "执行记录.md", "测试报告.md"]
+    validator: "scripts/validate_all.py"
 
 gate_order: ["contract", "semantic", "review", "release"]
 

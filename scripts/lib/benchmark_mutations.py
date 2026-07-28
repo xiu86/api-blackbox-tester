@@ -157,6 +157,53 @@ def blocked_role_final_pass(test_dir: Path) -> None:
     _write(path, policy)
 
 
+def unfreeze_review_discovery(test_dir: Path) -> None:
+    path = test_dir / "测试策略.json"
+    policy = _load(path)
+    policy["review_state"]["convergence"]["discovery_closed"] = False
+    _write(path, policy)
+
+
+def reopen_review_after_freeze(test_dir: Path) -> None:
+    path = test_dir / "测试策略.json"
+    policy = _load(path)
+    policy["review_state"]["disputes"].append(
+        {
+            "id": "DSP-MUT-REOPENED",
+            "claim_id": "CLM-MUT-REOPENED",
+            "status": "supports_report",
+            "evidence_refs": ["claim://CLM-MUT-REOPENED/decisive-evidence"],
+            "resolution": "benchmark mutation: dispute reopened after freeze",
+        }
+    )
+    _write(path, policy)
+
+
+def reuse_frozen_obligation_for_escape(test_dir: Path) -> None:
+    path = test_dir / "测试策略.json"
+    policy = _load(path)
+    policy["review_state"]["disputes"].append(
+        {
+            "id": "DSP-MUT-ESCAPE",
+            "claim_id": "CLM-MUT-ESCAPE",
+            "status": "supports_report",
+            "evidence_refs": ["claim://CLM-MUT-ESCAPE/decisive-evidence"],
+            "resolution": "benchmark mutation: reused frozen obligation",
+        }
+    )
+    policy["review_state"]["convergence"]["critical_escapes"] = [
+        {
+            "dispute_id": "DSP-MUT-ESCAPE",
+            "obligation_id": "OBL-AUTH-001",
+            "propagation_evidence_refs": ["impact://IMP-001/authorization-path"],
+            "coverage_gap_evidence_refs": [
+                "coverage-gap://DSP-MUT-ESCAPE/current-cases"
+            ],
+        }
+    ]
+    _write(path, policy)
+
+
 def executor_permission_conflict(test_dir: Path) -> None:
     path = test_dir / "测试策略.json"
     policy = _load(path)
@@ -415,6 +462,9 @@ OPERATORS: dict[str, Callable[[Path], None]] = {
     "failed_campaign_release_pass": failed_campaign_release_pass,
     "remove_deep_required_field": remove_deep_required_field,
     "blocked_role_final_pass": blocked_role_final_pass,
+    "unfreeze_review_discovery": unfreeze_review_discovery,
+    "reopen_review_after_freeze": reopen_review_after_freeze,
+    "reuse_frozen_obligation_for_escape": reuse_frozen_obligation_for_escape,
     "executor_permission_conflict": executor_permission_conflict,
     "remove_exception_permission_categories": remove_exception_permission_categories,
     "reuse_cross_interface_evidence": reuse_cross_interface_evidence,

@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VALIDATOR = ROOT / "scripts" / "validate_all.py"
+REVIEW_VALIDATOR = ROOT / "scripts" / "validate_review.py"
 FIXTURES = ROOT / "tests" / "fixtures"
 FIXTURE_FACTS = {
     filename: json.loads((FIXTURES / "pass_full" / filename).read_text(encoding="utf-8"))
@@ -39,6 +40,17 @@ def run_fixture(name: str) -> subprocess.CompletedProcess[str]:
 def run_directory(path: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(VALIDATOR), str(path)],
+        cwd=ROOT,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=False,
+    )
+
+
+def run_review(path: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(REVIEW_VALIDATOR), str(path)],
         cwd=ROOT,
         text=True,
         stdout=subprocess.PIPE,
@@ -533,6 +545,136 @@ def test_final_blocked_review_cannot_be_shadowed(tmp_path: Path) -> None:
     assert result.returncode != 0, result.stdout
     assert "review: FAIL" in result.stdout
     assert "[REVIEW-ROLE-BLOCK]" in result.stdout
+
+
+def test_review_requires_frozen_dispute_set(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+
+    def unfreeze(data: dict) -> None:
+        data["review_state"]["convergence"]["discovery_closed"] = False
+
+    update_json(fixture / "测试策略.json", unfreeze)
+    result = run_review(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "[REVIEW-CONVERGENCE] 首次评审完成后必须冻结争议集合" in result.stdout
+
+
+def test_review_rejects_new_dispute_without_critical_escape(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+
+    def add_unfrozen_dispute(data: dict) -> None:
+        data["review_state"]["disputes"].append(
+            {
+                "id": "DSP-NEW",
+                "claim_id": "CLM-NEW",
+                "status": "supports_report",
+                "evidence_refs": ["claim://CLM-NEW/decisive-evidence"],
+                "resolution": "新增问题没有 critical escape 依据",
+            }
+        )
+
+    update_json(fixture / "测试策略.json", add_unfrozen_dispute)
+    result = run_review(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "冻结后新增争议必须且只能来自 critical_escape" in result.stdout
+
+
+def test_review_rejects_critical_escape_without_required_obligation(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+
+    def add_unproved_escape(data: dict) -> None:
+        data["review_state"]["disputes"].append(
+            {
+                "id": "DSP-ESCAPE",
+                "claim_id": "CLM-ESCAPE",
+                "status": "supports_report",
+                "evidence_refs": ["claim://CLM-ESCAPE/decisive-evidence"],
+                "resolution": "等待必测义务证明",
+            }
+        )
+        data["review_state"]["convergence"]["critical_escapes"] = [
+            {
+                "dispute_id": "DSP-ESCAPE",
+                "obligation_id": "OBL-UNKNOWN",
+                "propagation_evidence_refs": ["impact://IMP-ESCAPE/path"],
+                "coverage_gap_evidence_refs": ["coverage-gap://DSP-ESCAPE/current-cases"],
+            }
+        ]
+
+    update_json(fixture / "测试策略.json", add_unproved_escape)
+    result = run_review(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "critical_escape 必须引用新增必测覆盖义务" in result.stdout
+
+
+def test_review_accepts_bounded_critical_escape(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+
+    def add_proved_escape(data: dict) -> None:
+        data["coverage_obligations"].append(
+            {
+                "id": "OBL-ESCAPE",
+                "type": "authorization",
+                "impact_ids": ["IMP-001"],
+                "required": True,
+                "risk": "high",
+            }
+        )
+        data["candidate_cases"][2]["obligation_ids"].append("OBL-ESCAPE")
+        data["review_state"]["disputes"].append(
+            {
+                "id": "DSP-ESCAPE",
+                "claim_id": "CLM-ESCAPE",
+                "status": "supports_report",
+                "evidence_refs": ["claim://CLM-ESCAPE/decisive-evidence"],
+                "resolution": "新增必测义务已进入当前最小充分用例集",
+            }
+        )
+        data["review_state"]["convergence"]["critical_escapes"] = [
+            {
+                "dispute_id": "DSP-ESCAPE",
+                "obligation_id": "OBL-ESCAPE",
+                "propagation_evidence_refs": ["impact://IMP-001/authorization-path"],
+                "coverage_gap_evidence_refs": ["coverage-gap://DSP-ESCAPE/current-cases"],
+            }
+        ]
+
+    update_json(fixture / "测试策略.json", add_proved_escape)
+    result = run_review(fixture)
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_review_rejects_critical_escape_reusing_frozen_obligation(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+
+    def reuse_frozen_obligation(data: dict) -> None:
+        data["review_state"]["disputes"].append(
+            {
+                "id": "DSP-ESCAPE",
+                "claim_id": "CLM-ESCAPE",
+                "status": "supports_report",
+                "evidence_refs": ["claim://CLM-ESCAPE/decisive-evidence"],
+                "resolution": "复用已有义务伪装成新增漏测",
+            }
+        )
+        data["review_state"]["convergence"]["critical_escapes"] = [
+            {
+                "dispute_id": "DSP-ESCAPE",
+                "obligation_id": "OBL-AUTH-001",
+                "propagation_evidence_refs": ["impact://IMP-001/authorization-path"],
+                "coverage_gap_evidence_refs": ["coverage-gap://DSP-ESCAPE/current-cases"],
+            }
+        ]
+
+    update_json(fixture / "测试策略.json", reuse_frozen_obligation)
+    result = run_review(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "critical_escape 不得复用冻结前已有义务" in result.stdout
 
 
 def test_runtime_impact_requires_expansion(tmp_path: Path) -> None:

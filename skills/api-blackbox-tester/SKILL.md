@@ -69,10 +69,10 @@ description: 作为接口黑盒测试插件的统一编排入口使用。当用�
 
 ## 四层门禁与阶段 Artifact
 
-`scripts/validate_all.py` 固定按 `Contract -> Semantic -> Review -> Release` 执行。Contract 负责三份事实源、深层 Schema 和 `scope_version`；Semantic 负责影响、选择、类别、证据、活动和效率可复算；Review 负责三名隔离 Agent 与争议闭合；Release 负责最终放行。
+完整 `scripts/validate_all.py` 固定按 `Contract -> Semantic -> Review -> Release` 执行。Contract 负责三份事实源、深层 Schema 和 `scope_version`；Semantic 负责影响、选择、类别、证据、活动和效率可复算；Review 负责三名隔离 Agent、争议闭合和单调收敛；Release 负责最终放行。阶段内只运行对应门禁，不能因后续阶段事实尚未生成而回退当前阶段。
 
 - planner：写入 `代码影响分析.json`、`测试策略.json`；`测试方案.md` 是生成视图。
-- reviewer：写入 `测试策略.json.review_state`；`测试用例评审.md` 是生成视图。
+- reviewer：按“一次发现、冻结问题集、一次批量修复、增量复核”写入 `测试策略.json.review_state`，运行 `scripts/validate_review.py`；通过后立即进入 executor，`测试用例评审.md` 是生成视图。
 - executor：在 `executor_allowed=true` 后写入 `执行证据.json`；`执行记录.md` 是生成视图。
 - reporter：从三份 JSON 生成 `测试报告.md`，并运行 `scripts/validate_all.py`。
 

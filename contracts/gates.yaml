@@ -18,6 +18,9 @@ layers:
       - "三名隔离 Agent 缺失或上下文不独立"
       - "争议未证据闭合"
       - "角色结论、裁判结论、最终结论或 executor_allowed 冲突"
+      - "首次发现后未冻结争议集合"
+      - "冻结后新增争议缺少 critical escape 的新增必测义务、传播证据或现有用例覆盖缺口证据"
+      - "自动回退或增量复核超过一次"
   release:
     validator: "scripts/validate_release.py"
     rejects:

@@ -1,6 +1,6 @@
 {
   "name": "api-blackbox-tester",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "接口黑盒测试全流程编排插件：代码影响分析.json、测试策略.json、执行证据.json 是唯一事实源；支持 Change Atom、R0-R4、T0-T4、约束组合、scope_version、三名隔离 Agent 评审、独立请求与活动证据，并以 Contract、Semantic、Review、Release 四层门禁及 mutation_score、false_reject_rate、critical_escape_rate 验证质量。",
   "author": {
     "name": "xiu86",

@@ -18,6 +18,15 @@
 | dispute_id | claim_id | status | decisive_evidence | resolution |
 | --- | --- | --- | --- | --- |
 
+## 收敛状态
+
+- discovery_closed：
+- frozen_dispute_ids：
+- frozen_obligation_ids：
+- closure_round：
+- automatic_replan_count：
+- critical_escapes：
+
 ## 独立裁判复核
 
 - 事实判断：

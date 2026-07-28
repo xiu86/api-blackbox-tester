@@ -62,9 +62,20 @@ description: 测试策略隔离评审门禁 Skill。在 planner 与 executor 之
 4. 将每个争议更新为 `open`、`responded`、`needs_evidence`、`partially_resolved`、`supports_report`、`overturns_report` 或 `unresolved`。
 5. 独立裁判复核决定性证据，输出 `pass`、`reject` 或 `needs_evidence`。
 6. 把角色身份、上下文、结论、证据引用、争议状态、最终结论和 `executor_allowed` 原子写回 `测试策略.json.review_state`。
-7. 运行 `python3 scripts/validate_all.py <测试目录>`；Review 层失败时不得进入 executor。
+7. 运行 `python3 scripts/validate_review.py <测试目录>`；Review 层失败时不得进入 executor，通过后立即进入 executor。完整 `validate_all.py` 只在执行证据生成后运行。
 
-轮次不是结束依据。只有重大主张已回应、决定性证据已核验、反例和替代解释已处理、事实分歧与价值分歧已分开，才能结束。达到轮次上限但证据未闭合时必须保留 `unresolved`，不得强行共识。
+## 收敛协议
+
+评审必须采用“一次发现、冻结问题集、一次批量修复、增量复核”的单调收敛流程：
+
+1. 三名隔离 Agent 完成首次发现后，合并并去重争议，设置 `discovery_closed=true`，把稳定争议 ID 和当时的必测覆盖义务分别写入 `frozen_dispute_ids`、`frozen_obligation_ids`。冻结后禁止重新执行全量风险发现或仅换一种表述新增争议。
+2. planner 必须一次性修复全部冻结争议；`closure_round` 最多从 `0` 增加到 `1`。复核只能检查冻结争议及其直接影响的主张、覆盖义务和用例，不得重审未变化部分。
+3. 冻结后只有 `critical_escape` 可以新增争议。每个 critical escape 必须同时引用新的必测覆盖义务和从 Change Atom 到影响节点的传播证据，并证明现有选中用例不能覆盖；否则归并到已有争议、转为 executor 证据要求或记录为非阻塞建议。
+4. `automatic_replan_count` 最大为 `1`。增量复核后必须形成 `pass`、`reject` 或 `insufficient_evidence` 终态，不得再次自动返回 planner。未闭合问题必须拒绝执行，不能通过循环降低门禁。
+5. HTTP 响应、DB 副作用和其他只有执行后才能取得的事实，应登记为 executor 证据要求；只要请求、断言和证据采集计划可执行，不得因执行前尚无运行结果阻塞方案评审。
+6. Review 层通过后立即进入 executor。reviewer 只运行 `python3 scripts/validate_review.py <测试目录>`；完整 `validate_all.py` 由 reporter 在执行证据生成后运行，不能把当前阶段预期缺少 `执行证据.json` 解释为评审失败。
+
+收敛限制不改变覆盖标准。发现真实 critical escape 时仍必须补充义务并重新评审；达到自动修订上限但仍未闭合时明确拒绝，而不是遗漏风险或无限循环。
 
 ## review_state 契约
 
@@ -102,6 +113,14 @@ description: 测试策略隔离评审门禁 Skill。在 planner 与 executor 之
       "resolution": "决定性证据已独立复核"
     }
   ],
+  "convergence": {
+    "discovery_closed": true,
+    "frozen_dispute_ids": ["DSP-001"],
+    "frozen_obligation_ids": ["OBL-CONTRACT-001"],
+    "closure_round": 1,
+    "automatic_replan_count": 1,
+    "critical_escapes": []
+  },
   "final_verdict": "pass",
   "executor_allowed": true
 }
@@ -117,6 +136,8 @@ description: 测试策略隔离评审门禁 Skill。在 planner 与 executor 之
 - 独立裁判结论与 `final_verdict` 不一致。
 - `executor_allowed` 与 `final_verdict` 冲突。
 - `scope_version` 在评审期间变化但未重新启动隔离评审。
+- 首次发现后未冻结争议集合，或冻结后新增争议但没有合格的 critical escape 记录。
+- `closure_round` 或 `automatic_replan_count` 超过一次，仍继续自动返回 planner。
 
 ## Markdown 视图
 
