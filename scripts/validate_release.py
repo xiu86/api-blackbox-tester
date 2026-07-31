@@ -5,6 +5,10 @@ import sys
 from pathlib import Path
 
 from lib.machine_artifacts import load_json, ring_value, unique_ids
+from lib.semantic_rules.grounded_targets import (
+    case_grounded_target_ids,
+    derive_required_targets,
+)
 
 
 def validate(test_dir: Path) -> list[str]:
@@ -85,6 +89,22 @@ def validate(test_dir: Path) -> list[str]:
             errors.append(
                 f"[RELEASE-OBLIGATION] 必测覆盖义务未通过: {obligation_id}"
             )
+
+    grounded_targets = derive_required_targets(policy, errors)
+    for target_id, target in grounded_targets.items():
+        result = obligation_results.get(target["obligation_id"], {})
+        supporting = [
+            str(case_id)
+            for case_id in result.get("case_ids", [])
+            if str(case_id) in selected
+            and case_results.get(str(case_id), {}).get("status") == "passed"
+            and target_id
+            in case_grounded_target_ids(
+                cases[str(case_id)], grounded_targets, errors
+            )
+        ]
+        if result.get("status") != "passed" or not supporting:
+            errors.append(f"[RELEASE-TARGET] 必测落地目标未通过: {target_id}")
 
     interaction_results = {
         str(item.get("target_id", "")): item

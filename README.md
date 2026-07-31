@@ -3,7 +3,7 @@
 > 用于阶段化接口黑盒测试的 Codex / Claude Code 双平台插件：编码前出方案，执行前评审测试用例，编码后执行真实 HTTP/gRPC 验证，最后生成基于证据的测试报告。
 
 [![许可证：MIT](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-yellow.svg)](LICENSE)
-[![版本](https://img.shields.io/badge/version-0.10.1-0F766E.svg)](.codex-plugin/plugin.json)
+[![版本](https://img.shields.io/badge/version-0.10.2-0F766E.svg)](.codex-plugin/plugin.json)
 
 ## 项目定位
 
@@ -21,7 +21,7 @@ v0.10 在 Change Atom、R0-R4 爆炸范围、T0-T4、硬触发器和覆盖义务
 
 禁止接口级全局 pairwise：只有共享规则、状态、权限、数据、副作用、历史缺陷或本次影响证据关联的参数才进入同一约束驱动的风险交互组，组内再按风险选择 one-wise、pairwise、three-wise、decision-table 或受限 full-cartesian。单字段非法采用单故障用例，业务不可达组合必须以约束和证据排除。
 
-防漏测口径是必测有效交互覆盖率和必测决策规则覆盖率均为 100%，而不是覆盖所有原始参数二元组合。防过测口径是每个选中用例必须提供独有覆盖增益或高风险冗余依据，并用 `efficiency_metrics` 记录候选、选中、执行、缩减率及时间/Token/工具成本。独立质量基准以 `mutation_score`、`false_reject_rate`、`critical_escape_rate` 持续验证门禁的检出、误杀和关键逃逸。
+防漏测口径是必测有效交互、必测决策规则和派生落地目标均由通过用例支撑，而不是覆盖所有原始参数二元组合。策略 Schema 3 由覆盖义务的 `coverage_mode + impact_ids` 机械派生落地目标；防过测只按落地目标判断每个选中用例的独有增益，唯一 rule/interaction ID、fingerprint 或冗余理由不能让用例自证必要。`efficiency_metrics` 使用同一口径记录无价值用例和执行成本。
 
 同一测试目录只使用三个门禁事实源：`代码影响分析.json`、`测试策略.json`、`执行证据.json`。它们通过 `scope_version` 绑定；运行时发现新影响必须自适应扩圈并升级范围版本。Markdown 只由机器事实生成，修改或缺失不参与门禁决策。
 

@@ -50,11 +50,11 @@ tests/【需求】_YYYYMMDD/测试方案.md  # 可选生成视图
 
 根据爆炸范围和风险选择 T0-T4，默认最大圈层分别为 R0-R4。以下硬触发器至少为 T3：`auth`、`tenant_isolation`、`money_asset`、`public_contract`、`shared_global`、`async_consistency`、`irreversible_write`、`low_confidence_high_fanout`；`schema_migration`、`global_permission`、`breaking_public_contract` 至少为 T4，不允许因预算或时间降级。
 
-每个必测影响节点都必须生成可验证的覆盖义务，例如契约、权限、状态、数据一致性、兼容性、安全、异步、性能或回滚事实。先生成候选用例，再选择最小充分用例集：每个选中用例必须覆盖至少一个其他选中用例不能覆盖的必测义务；没有独有覆盖时必须写明独立 Oracle、接口包装层、数据源或高风险冗余理由。排除用例必须记录原因。
+每个必测影响节点都必须生成可验证的覆盖义务，例如契约、权限、状态、数据一致性、兼容性、安全、异步、性能或回滚事实。每个义务必须用证据选择 `coverage_mode`：共享实现采用 `any_impact`，确有独立包装层、Oracle 或数据源时先建立独立 impact node，再采用 `each_impact`。validator 由 `coverage_mode + impact_ids` 确定性派生落地目标。先生成候选用例，再选择最小充分用例集：每个选中用例必须覆盖至少一个其他选中用例不能覆盖的落地目标；自由文本冗余理由、唯一 rule/interaction ID 或 fingerprint 都不能豁免无价值用例。排除用例必须记录原因。
 
 组合策略属于约束驱动的风险交互组，禁止接口级全局 pairwise。只有存在共享规则、状态、权限、数据、副作用、历史缺陷或本次影响证据的 factor 才能进入同一组；组内按 T0-T4 选择 `one-wise`、`pairwise`、`three-wise`、`decision-table` 或受限 `full-cartesian`。单字段非法默认使用单故障用例，其他字段保持标准有效值。
 
-必须显式记录 factor/level、`forbidden`/`requires` 约束、交互组、必测有效交互、决策规则、排除项、候选用例的 `factor_levels`/`interaction_ids`/`decision_rule_ids` 和 `coverage_proof`。必测有效交互覆盖率与必测决策规则覆盖率都必须为 100%；不可达目标只有具备约束、理由和证据引用时才可移出分母。预算不足只能合并用例、拆分交互组、拆分变更或请求人工决策，不能删除必测目标。
+必须显式记录 factor/level、`forbidden`/`requires` 约束、交互组、必测有效交互、决策规则、排除项、候选用例的 `impact_ids`/`factor_levels`/`interaction_ids`/`decision_rule_ids` 和 `coverage_proof`。每条 required decision rule 必须以 `target_id` 和 `evidence_refs` 一对一绑定已有落地目标，同一目标最多一条 required rule；rule ID 不参与用例最小性计算。必测有效交互覆盖率与必测决策规则覆盖率都必须为 100%；不可达目标只有具备约束、理由和证据引用时才可移出分母。预算不足只能合并用例、拆分交互组、拆分变更或请求人工决策，不能删除必测目标。
 
 `代码影响分析.json` 和 `测试策略.json` 必须符合 `contracts/` 中 schema，并使用相同 `scope_version`。Markdown 只能由这两份 JSON 生成且不参与门禁；范围变化时递增版本。
 

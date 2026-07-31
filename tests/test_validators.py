@@ -336,17 +336,24 @@ def test_unmerged_secondary_discovery_gap_blocks_completeness(tmp_path: Path) ->
     assert "独立复核仍有未合并影响候选" in result.stdout
 
 
-def test_redundant_selected_case_requires_reason(tmp_path: Path) -> None:
+def test_redundant_selected_case_cannot_use_reason_as_value(tmp_path: Path) -> None:
     fixture = copy_pass_fixture(tmp_path)
 
     def add_redundant(data: dict) -> None:
         data["candidate_cases"].append(
             {
-                "id": "API-REDUNDANT",
-                "fingerprint": "POST:/api/users:valid-name-copy",
-                "obligation_ids": ["OBL-CONTRACT-001"],
-                "selected": True,
-                "redundancy_reason": "",
+                    "id": "API-REDUNDANT",
+                    "fingerprint": "POST:/api/users:valid-name-copy",
+                    "obligation_ids": ["OBL-CONTRACT-001"],
+                    "impact_ids": ["IMP-001"],
+                    "factor_levels": {},
+                    "interaction_ids": [],
+                    "decision_rule_ids": [],
+                    "estimated_cost": 1,
+                    "primary_fault": "",
+                    "selected": True,
+                    "redundancy_reason": "高风险冗余不能替代独有落地目标",
+                    "categories": ["normal"],
             }
         )
 
@@ -355,7 +362,7 @@ def test_redundant_selected_case_requires_reason(tmp_path: Path) -> None:
 
     assert result.returncode != 0, result.stdout
     assert "semantic: FAIL" in result.stdout
-    assert "独有覆盖" in result.stdout
+    assert "选中用例没有独有落地目标" in result.stdout
 
 
 def test_unselected_candidate_requires_exclusion_reason(tmp_path: Path) -> None:
@@ -428,6 +435,40 @@ def test_obligation_pass_must_be_backed_by_selected_passed_case(tmp_path: Path) 
     assert "覆盖义务没有选中且通过的支撑用例" in result.stdout
 
 
+def test_each_impact_target_requires_its_own_passed_support(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+
+    def require_each_impact(data: dict) -> None:
+        obligation = next(
+            item
+            for item in data["coverage_obligations"]
+            if item["id"] == "OBL-CONTRACT-001"
+        )
+        obligation["impact_ids"].append("IMP-002")
+        obligation["coverage_mode"] = "each_impact"
+        read_case = next(
+            item for item in data["candidate_cases"] if item["id"] == "API-002"
+        )
+        read_case["obligation_ids"].append("OBL-CONTRACT-001")
+        frozen = data["review_state"]["convergence"]["frozen_target_ids"]
+        frozen.remove("obligation:OBL-CONTRACT-001")
+        frozen.extend(
+            [
+                "obligation:OBL-CONTRACT-001:impact:IMP-001",
+                "obligation:OBL-CONTRACT-001:impact:IMP-002",
+            ]
+        )
+
+    update_json(fixture / "测试策略.json", require_each_impact)
+    result = run_directory(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "semantic: FAIL" in result.stdout
+    assert "落地目标没有选中且通过的支撑用例" in result.stdout
+    assert "obligation:OBL-CONTRACT-001:impact:IMP-002" in result.stdout
+    assert "[RELEASE-TARGET] 必测落地目标未通过" in result.stdout
+
+
 def test_required_valid_interaction_must_be_covered(tmp_path: Path) -> None:
     fixture = copy_pass_fixture(tmp_path)
 
@@ -456,6 +497,51 @@ def test_required_decision_rule_must_be_covered(tmp_path: Path) -> None:
     assert result.returncode != 0, result.stdout
     assert "semantic: FAIL" in result.stdout
     assert "必测决策规则未被选中用例覆盖" in result.stdout
+
+
+def test_required_decision_rule_must_reference_grounded_target(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+
+    def point_to_unknown_target(data: dict) -> None:
+        data["combination_model"]["decision_rules"][0]["target_id"] = (
+            "obligation:OBL-UNKNOWN"
+        )
+
+    update_json(fixture / "测试策略.json", point_to_unknown_target)
+    result = run_directory(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "必测决策规则引用未知落地目标" in result.stdout
+
+
+def test_required_decision_rules_cannot_share_grounded_target(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+
+    def duplicate_target_binding(data: dict) -> None:
+        duplicate = deepcopy(data["combination_model"]["decision_rules"][0])
+        duplicate["id"] = "RULE-DUPLICATE-TARGET"
+        data["combination_model"]["decision_rules"].append(duplicate)
+
+    update_json(fixture / "测试策略.json", duplicate_target_binding)
+    result = run_directory(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "同一落地目标绑定多条必测决策规则" in result.stdout
+
+
+def test_rule_case_must_cover_the_rule_grounded_target(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+
+    def bind_rule_to_uncovered_target(data: dict) -> None:
+        data["combination_model"]["decision_rules"][0]["target_id"] = (
+            "obligation:OBL-CONTRACT-001"
+        )
+
+    update_json(fixture / "测试策略.json", bind_rule_to_uncovered_target)
+    result = run_directory(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "用例声明决策规则但未覆盖其落地目标" in result.stdout
 
 
 def test_combination_coverage_proof_is_recomputed(tmp_path: Path) -> None:
@@ -558,6 +644,32 @@ def test_review_requires_frozen_dispute_set(tmp_path: Path) -> None:
 
     assert result.returncode != 0, result.stdout
     assert "[REVIEW-CONVERGENCE] 首次评审完成后必须冻结争议集合" in result.stdout
+
+
+def test_review_recomputes_frozen_grounded_targets(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+
+    def remove_frozen_target(data: dict) -> None:
+        data["review_state"]["convergence"]["frozen_target_ids"].pop()
+
+    update_json(fixture / "测试策略.json", remove_frozen_target)
+    result = run_review(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "frozen_target_ids 与当前落地目标集合不一致" in result.stdout
+
+
+def test_review_detects_coverage_mode_change_after_freeze(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+
+    def change_coverage_granularity(data: dict) -> None:
+        data["coverage_obligations"][0]["coverage_mode"] = "each_impact"
+
+    update_json(fixture / "测试策略.json", change_coverage_granularity)
+    result = run_review(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "frozen_target_ids 与当前落地目标集合不一致" in result.stdout
 
 
 def test_review_rejects_new_dispute_without_critical_escape(tmp_path: Path) -> None:
@@ -734,11 +846,70 @@ def test_machine_artifact_schema_version_is_enforced(tmp_path: Path) -> None:
     assert "schema_version" in result.stdout
 
 
-def test_policy_uses_v2_group_scoped_combination_contract() -> None:
+def test_policy_uses_v3_grounded_group_scoped_contract() -> None:
     policy = FIXTURE_FACTS["测试策略.json"]
-    assert policy["schema_version"] == 2
+    assert policy["schema_version"] == 3
     assert "combination_strategy" not in policy
     assert "combination_model" in policy
+
+
+def test_policy_v3_requires_obligation_coverage_mode(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+    update_json(
+        fixture / "测试策略.json",
+        lambda data: data["coverage_obligations"][0].pop("coverage_mode"),
+    )
+
+    result = run_directory(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "contract: FAIL" in result.stdout
+    assert "coverage_mode" in result.stdout
+
+
+def test_policy_v3_requires_candidate_impact_ids(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+    update_json(
+        fixture / "测试策略.json",
+        lambda data: data["candidate_cases"][0].pop("impact_ids"),
+    )
+
+    result = run_directory(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "contract: FAIL" in result.stdout
+    assert "impact_ids" in result.stdout
+
+
+def test_policy_v3_requires_rule_grounding_fields(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+
+    def remove_grounding(data: dict) -> None:
+        rule = data["combination_model"]["decision_rules"][0]
+        rule.pop("target_id")
+        rule.pop("evidence_refs")
+
+    update_json(fixture / "测试策略.json", remove_grounding)
+    result = run_directory(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "contract: FAIL" in result.stdout
+    assert "target_id" in result.stdout
+    assert "evidence_refs" in result.stdout
+
+
+def test_policy_v3_requires_frozen_target_ids(tmp_path: Path) -> None:
+    fixture = copy_pass_fixture(tmp_path)
+    update_json(
+        fixture / "测试策略.json",
+        lambda data: data["review_state"]["convergence"].pop("frozen_target_ids"),
+    )
+
+    result = run_directory(fixture)
+
+    assert result.returncode != 0, result.stdout
+    assert "contract: FAIL" in result.stdout
+    assert "frozen_target_ids" in result.stdout
 
 
 def test_global_combination_strategy_is_rejected(tmp_path: Path) -> None:

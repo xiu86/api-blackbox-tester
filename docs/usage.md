@@ -8,11 +8,11 @@ planner 先拆 Change Atom，沿传播边识别 R0-R4 爆炸范围，再选择 T
 
 圈层不是分析人员直接指定，也不是简单调用跳数。planner 先固定 `analysis_baseline`，完成入口、调用图、数据、状态、基础设施、异步、消费方契约、运行历史八类 `discovery_planes`，登记全部 `impact_candidates`，再按路径证据和可观察影响处置候选、闭合 `frontier_closure`，由 reviewer 独立二次发现并在 `reconciliation` 中对账。最终圈层按 `required_test_ring = max(confirmed_max_ring, mandatory_search_ring)` 复算。
 
-这是一种有界完整性：只证明声明的系统边界、依赖模型和证据范围内已闭合，不宣称未知影响绝对为零。候选影响不直接生成测试；只有 required 候选形成必测节点和覆盖义务，再由最小充分用例集覆盖，从而把防漏测与防过测分开治理。
+这是一种有界完整性：只证明声明的系统边界、依赖模型和证据范围内已闭合，不宣称未知影响绝对为零。候选影响不直接生成测试；只有 required 候选形成必测节点和覆盖义务。策略 Schema 3 再按 `coverage_mode + impact_ids` 派生落地目标：共享实现用 `any_impact`，确有独立可观察合同时用 `each_impact`。最小充分用例只按这些目标选择，唯一 rule/interaction ID、fingerprint 或冗余理由不能扩张用例集。
 
 参数组合采用约束驱动的风险交互组，禁止接口级全局 pairwise。只有具备共享规则、状态、权限、数据、副作用、历史缺陷或本次影响证据的 factor 才进入同组；先用 `forbidden`/`requires` 排除不可达组合，再按组使用 one-wise、pairwise、three-wise、decision-table 或受限 full-cartesian。必测有效交互覆盖率和必测决策规则覆盖率必须为 100%，可达但预期拒绝的业务组合不能从分母中删除。
 
-同一测试目录包含 `代码影响分析.json`、`测试策略.json`、`执行证据.json`，三个机器事实源以 `scope_version` 绑定。`interaction_results` 记录交互/规则的真实通过用例，`efficiency_metrics` 记录候选、选中、执行、缩减率和时间/Token/工具成本。执行中发现新影响必须自适应扩圈并升级版本。reporter 分别给出测试活动状态和发布决定，失败或阻塞活动可以结束取证，但只能拒绝发布。
+同一测试目录包含 `代码影响分析.json`、`测试策略.json`、`执行证据.json`，三个机器事实源以 `scope_version` 绑定。reviewer 用 `frozen_target_ids` 冻结派生目标；执行义务结果必须逐目标由通过用例支撑，`efficiency_metrics.valueless_selected_cases` 使用相同目标口径。执行中发现新影响必须自适应扩圈并升级版本。reporter 分别给出测试活动状态和发布决定，失败或阻塞活动可以结束取证，但只能拒绝发布。
 
 仓库级质量基准分别计算 `mutation_score`、`false_reject_rate`、`critical_escape_rate`。公开基准只验证内置合成样本和变异算子的门禁行为，不能据此宣称已经完成真实项目验证。
 

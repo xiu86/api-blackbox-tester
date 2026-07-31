@@ -68,7 +68,7 @@ description: 测试策略隔离评审门禁 Skill。在 planner 与 executor 之
 
 评审必须采用“一次发现、冻结问题集、一次批量修复、增量复核”的单调收敛流程：
 
-1. 三名隔离 Agent 完成首次发现后，合并并去重争议，设置 `discovery_closed=true`，把稳定争议 ID 和当时的必测覆盖义务分别写入 `frozen_dispute_ids`、`frozen_obligation_ids`。冻结后禁止重新执行全量风险发现或仅换一种表述新增争议。
+1. 三名隔离 Agent 完成首次发现后，合并并去重争议，设置 `discovery_closed=true`，把稳定争议 ID、当时的必测覆盖义务和由其机械派生的落地目标分别写入 `frozen_dispute_ids`、`frozen_obligation_ids`、`frozen_target_ids`。冻结后禁止通过修改 `coverage_mode` 或 `impact_ids` 偷换覆盖粒度，也禁止重新执行全量风险发现或仅换一种表述新增争议。
 2. planner 必须一次性修复全部冻结争议；`closure_round` 最多从 `0` 增加到 `1`。复核只能检查冻结争议及其直接影响的主张、覆盖义务和用例，不得重审未变化部分。
 3. 冻结后只有 `critical_escape` 可以新增争议。每个 critical escape 必须同时引用新的必测覆盖义务和从 Change Atom 到影响节点的传播证据，并证明现有选中用例不能覆盖；否则归并到已有争议、转为 executor 证据要求或记录为非阻塞建议。
 4. `automatic_replan_count` 最大为 `1`。增量复核后必须形成 `pass`、`reject` 或 `insufficient_evidence` 终态，不得再次自动返回 planner。未闭合问题必须拒绝执行，不能通过循环降低门禁。
@@ -117,6 +117,7 @@ description: 测试策略隔离评审门禁 Skill。在 planner 与 executor 之
     "discovery_closed": true,
     "frozen_dispute_ids": ["DSP-001"],
     "frozen_obligation_ids": ["OBL-CONTRACT-001"],
+    "frozen_target_ids": ["obligation:OBL-CONTRACT-001"],
     "closure_round": 1,
     "automatic_replan_count": 1,
     "critical_escapes": []

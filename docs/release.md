@@ -20,6 +20,8 @@
 
 组合覆盖必须使用约束驱动的风险交互组，禁止接口级全局 pairwise。发布通过时必测有效交互覆盖率和必测决策规则覆盖率都为 100%，排除项均有约束、理由与证据；`interaction_results` 必须由选中且通过的用例支撑，`efficiency_metrics` 必须与执行事实一致且无价值选中用例为 0。
 
+策略 Schema 3 必须由 `coverage_mode + impact_ids` 确定性派生落地目标。最小充分选择、效能复算、review 的 `frozen_target_ids` 和执行/发布证据必须使用同一目标集合；required decision rule 一对一绑定已有目标，rule/interaction ID、fingerprint 和自由文本理由不得扩张用例集。
+
 质量基准必须满足 manifest 阈值：`mutation_score` 不低于下限、`false_reject_rate` 不高于上限、`critical_escape_rate` 为 0。公开基准只证明内置合成样本和变异算子的门禁行为，不能据此宣称已经完成真实项目验证。
 
 三份 JSON 是唯一门禁事实源；Markdown 仅生成视图。发布检查固定执行 Contract、Semantic、Review、Release 四层，并覆盖深层 Schema、统一 `scope_version`、隔离评审、活动失败和最终放行一致性。

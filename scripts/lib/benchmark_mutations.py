@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from pathlib import Path
 from typing import Callable
 
@@ -34,6 +35,39 @@ def forge_coverage_proof(test_dir: Path) -> None:
     path = test_dir / "测试策略.json"
     policy = _load(path)
     policy["combination_model"]["coverage_proof"]["covered_interactions"] += 1
+    _write(path, policy)
+
+
+def self_bootstrap_required_rule(test_dir: Path) -> None:
+    path = test_dir / "测试策略.json"
+    policy = _load(path)
+    source_rule = next(
+        item
+        for item in policy["combination_model"]["decision_rules"]
+        if item.get("required") is True
+    )
+    duplicate_rule = deepcopy(source_rule)
+    duplicate_rule["id"] = "RULE-MUT-SELF-BOOTSTRAPPED"
+    policy["combination_model"]["decision_rules"].append(duplicate_rule)
+
+    source_case = next(
+        item
+        for item in policy["candidate_cases"]
+        if source_rule["id"] in item.get("decision_rule_ids", [])
+    )
+    duplicate_case = deepcopy(source_case)
+    duplicate_case.update(
+        {
+            "id": "CASE-MUT-SELF-BOOTSTRAPPED",
+            "fingerprint": f"{source_case['fingerprint']}-copy",
+            "decision_rule_ids": [duplicate_rule["id"]],
+            "redundancy_reason": "唯一 rule ID 被错误当作用例价值",
+        }
+    )
+    policy["candidate_cases"].append(duplicate_case)
+    proof = policy["combination_model"]["coverage_proof"]
+    proof["required_decision_rules"] += 1
+    proof["covered_decision_rules"] += 1
     _write(path, policy)
 
 
@@ -449,6 +483,7 @@ OPERATORS: dict[str, Callable[[Path], None]] = {
     "noop": noop,
     "remove_required_interaction_coverage": remove_required_interaction_coverage,
     "forge_coverage_proof": forge_coverage_proof,
+    "self_bootstrap_required_rule": self_bootstrap_required_rule,
     "remove_exclusion_evidence": remove_exclusion_evidence,
     "hard_trigger_downgrade": hard_trigger_downgrade,
     "remove_discovery_plane": remove_discovery_plane,

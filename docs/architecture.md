@@ -14,12 +14,13 @@ analysis_baseline -> 八类 discovery_planes -> impact_candidates
             -> 影响节点/传播边 -> frontier_closure -> reconciliation
             -> confirmed_max_ring + mandatory_search_ring -> required_test_ring
             -> R0-R4 -> 硬触发器/T0-T4
-            -> 覆盖义务 -> 约束驱动的风险交互组 -> 必测有效交互/决策规则
-            -> 最小充分用例集 -> interaction_results + efficiency_metrics
+            -> 覆盖义务 -> coverage_mode + impact_ids -> grounded targets
+            -> 约束驱动的风险交互组 -> 必测有效交互/决策规则(target_id)
+            -> 按 grounded target 选择最小充分用例集 -> interaction_results + efficiency_metrics
             -> 当前 scope_version 执行 -> 自适应扩圈 -> 测试活动状态 + 发布决定
 ```
 
-`代码影响分析.json`、`测试策略.json`、`执行证据.json` 是机器事实源，Markdown 是人类视图。圈层决定测到哪里，策略等级决定测多深，覆盖义务定义必须证明的事实，最小充分选择消除无独立价值的重复用例。任何范围变化都递增 `scope_version`。
+`代码影响分析.json`、`测试策略.json`、`执行证据.json` 是机器事实源，Markdown 是人类视图。圈层决定测到哪里，策略等级决定测多深，覆盖义务定义必须证明的事实。策略 Schema 3 将义务确定性派生为 grounded target；最小充分选择、效能复算、review 冻结和发布证据都使用同一目标集合，rule/interaction ID 与自由文本不能改变集合。任何范围变化都递增 `scope_version`。
 
 ## 风险圈层的有界完整性
 

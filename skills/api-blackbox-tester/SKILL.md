@@ -58,7 +58,9 @@ description: 作为接口黑盒测试插件的统一编排入口使用。当用�
 
 - 防漏测从候选发现与前沿闭合入手，防过测从候选处置、覆盖义务和最小充分选择入手；两者不能在同一层混为“发现一个就测一个”。候选影响、必测节点和测试用例是三个不同集合。
 - 每个语义 Change Atom 必须到达影响节点；每个必测节点必须映射必测覆盖义务；每个必测义务必须被选中用例覆盖并有当前范围的通过证据。
-- 每个选中用例必须提供独有必测义务覆盖；没有独有覆盖时，必须说明独立 Oracle、接口包装层、数据源或高风险冗余依据。
+- 策略 Schema 3 必须按覆盖义务的 `coverage_mode + impact_ids` 派生落地目标：`any_impact` 每个义务一个 `obligation:<id>`，`each_impact` 每个影响节点一个 `obligation:<id>:impact:<impact_id>`。
+- 每个选中用例必须提供其他选中用例不能覆盖的独有落地目标。`decision_rule_ids`、`interaction_ids`、`fingerprint` 和 `redundancy_reason` 只能描述测试设计，不能制造用例价值或豁免无价值用例。
+- 每条 required decision rule 必须通过 `target_id` 一对一绑定已有落地目标；同一目标不得绑定多条 required rule，承载该 rule 的用例必须同时覆盖其目标。
 - 禁止接口级全局 pairwise。只把有共享规则、状态、权限、数据、副作用、历史缺陷或本次影响证据的 factor 放入同一约束驱动的风险交互组；组内按 T0-T4 选择 one-wise、pairwise、three-wise、decision-table 或受限 full-cartesian。
 - 必测有效交互覆盖率和必测决策规则覆盖率都必须为 100%；不可达组合只有具备机器约束、理由和证据引用时才可移出分母，可达但预期拒绝的组合仍属于必测目标。
 - `coverage_proof` 必须能由 validator 独立复算；执行结果必须由选中且通过的用例支撑 `interaction_results`，并通过 `efficiency_metrics` 证明候选、选中、执行、缩减率和工具成本一致。

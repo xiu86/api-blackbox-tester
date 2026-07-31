@@ -12,10 +12,18 @@ from lib.combination_model import (
     target_risk_weight,
     valid_group_assignments,
 )
+from lib.semantic_rules.grounded_targets import (
+    derive_required_targets,
+    validate_required_rule_grounding,
+)
 
 
 def generate_minimal_assignments(policy: dict[str, Any]) -> dict[str, Any]:
     errors: list[str] = []
+    grounded_targets = derive_required_targets(policy, errors)
+    validate_required_rule_grounding(policy, grounded_targets, errors)
+    if errors:
+        return {"cases": [], "uncovered_ids": [], "errors": errors}
     model = parse_model(policy, errors)
     if model is None:
         return {"cases": [], "uncovered_ids": [], "errors": errors}

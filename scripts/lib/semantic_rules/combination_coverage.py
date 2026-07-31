@@ -11,6 +11,11 @@ from lib.combination_model import (
     parse_model,
 )
 from lib.machine_artifacts import load_json, unique_ids, validate_evidence_ref
+from lib.semantic_rules.grounded_targets import (
+    case_grounded_target_ids,
+    derive_required_targets,
+    validate_required_rule_grounding,
+)
 
 
 CRITICAL_TRIGGERS = {"money_asset", "schema_migration", "global_permission", "breaking_public_contract"}
@@ -27,6 +32,8 @@ def validate(test_dir: Path) -> list[str]:
     model = parse_model(policy, errors)
     if model is None:
         return errors
+    grounded_targets = derive_required_targets(policy, errors)
+    validate_required_rule_grounding(policy, grounded_targets, errors)
 
     declared_by_group: dict[str, set[tuple[tuple[str, str], ...]]] = {}
     for interaction_id, interaction in model.interactions.items():
@@ -73,6 +80,7 @@ def validate(test_dir: Path) -> list[str]:
     covered_rules: set[str] = set()
     for case_id, case in cases.items():
         assignments = case.get("factor_levels", {})
+        case_targets = case_grounded_target_ids(case, grounded_targets, errors)
         if not isinstance(assignments, dict):
             errors.append(f"用例 factor_levels 必须是对象: {case_id}")
             assignments = {}
@@ -104,6 +112,14 @@ def validate(test_dir: Path) -> list[str]:
             when = rule.get("when", {})
             if not all(assignments.get(key) == value for key, value in when.items()):
                 errors.append(f"用例声明决策规则但条件不匹配: {case_id} {rule_id}")
+            elif (
+                rule.get("required") is True
+                and str(rule.get("target_id", "")) not in case_targets
+            ):
+                errors.append(
+                    "用例声明决策规则但未覆盖其落地目标: "
+                    f"{case_id} {rule_id} {rule.get('target_id')}"
+                )
             elif case.get("selected") is True:
                 covered_rules.add(str(rule_id))
         cost = case.get("estimated_cost")

@@ -8,6 +8,10 @@ from typing import Callable
 from lib.machine_artifacts import load_json, unique_ids
 from lib.semantic_rules.combination_coverage import validate as validate_combination
 from lib.semantic_rules.efficiency_metrics import validate as validate_efficiency
+from lib.semantic_rules.grounded_targets import (
+    case_grounded_target_ids,
+    derive_required_targets,
+)
 from lib.semantic_rules.impact_policy import validate as validate_impact
 from lib.semantic_rules.selection import validate as validate_selection
 
@@ -310,6 +314,7 @@ def _validate_execution_integrity(policy: dict, execution: dict, errors: list[st
     obligations = unique_ids(
         policy.get("coverage_obligations"), "coverage_obligations", errors
     )
+    grounded_targets = derive_required_targets(policy, errors)
     obligation_results: dict[str, dict] = {}
     for item in execution.get("obligation_results", []):
         if not isinstance(item, dict):
@@ -344,6 +349,23 @@ def _validate_execution_integrity(policy: dict, execution: dict, errors: list[st
             errors.append(
                 f"[SEMANTIC-EVIDENCE] 覆盖义务没有选中且通过的支撑用例: {obligation_id}"
             )
+        if result.get("status") == "passed":
+            for target_id, target in grounded_targets.items():
+                if target["obligation_id"] != obligation_id:
+                    continue
+                target_supporting = [
+                    case_id
+                    for case_id in supporting
+                    if target_id
+                    in case_grounded_target_ids(
+                        cases[case_id], grounded_targets, errors
+                    )
+                ]
+                if not target_supporting:
+                    errors.append(
+                        "[SEMANTIC-EVIDENCE] 落地目标没有选中且通过的支撑用例: "
+                        f"{target_id}"
+                    )
 
     model = policy.get("combination_model", {})
     interaction_targets = {

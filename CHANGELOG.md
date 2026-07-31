@@ -4,6 +4,24 @@
 
 本项目遵循语义化版本。
 
+## [0.10.2] - 2026-07-31
+
+### 新增
+
+- 测试策略 Schema 3 新增由 `coverage_mode + impact_ids` 确定性派生的落地目标；`any_impact` 按义务生成一个目标，`each_impact` 按影响节点逐个生成目标。
+- reviewer 新增 `frozen_target_ids`，执行与发布门禁新增逐落地目标的通过证据核验。
+- 新增 required rule 自举扩散的真实形态回归 fixture、生成器前置拒绝和 mutation benchmark。
+
+### 变更
+
+- 最小充分选择和 `efficiency_metrics.valueless_selected_cases` 统一只按落地目标计算；rule/interaction ID、fingerprint 和自由文本冗余理由不再产生用例价值。
+- required decision rule 必须以 `target_id` 和证据一对一绑定已有落地目标，承载该 rule 的用例必须同时覆盖该目标。
+
+### 修复
+
+- 修复小改动可通过为每条候选用例创建唯一 required decision rule，使重复用例自证必要并扩散的问题。
+- 修复 `each_impact` 义务可由单一影响节点的通过证据替代其他影响节点的问题。
+
 ## [0.10.1] - 2026-07-28
 
 ### 变更

@@ -111,8 +111,8 @@ def validate() -> list[str]:
             errors.append(
                 f"双平台插件版本不一致: Codex={codex_version} Claude={claude_version}"
             )
-        if codex_version != "0.10.1":
-            errors.append(f"本次能力升级要求插件版本为 0.10.1: actual={codex_version}")
+        if codex_version != "0.10.2":
+            errors.append(f"本次能力升级要求插件版本为 0.10.2: actual={codex_version}")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         badge_match = re.search(r"version-([0-9]+\.[0-9]+\.[0-9]+)-", readme)
         if not badge_match or badge_match.group(1) != codex_version:

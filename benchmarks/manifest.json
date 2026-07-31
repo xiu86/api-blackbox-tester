@@ -5,6 +5,7 @@
   ],
   "mutations": [
     {"id": "MUT-MISSING-INTERACTION", "base_fixture": "tests/fixtures/pass_full", "operator": "remove_required_interaction_coverage", "critical": true, "equivalent": false},
+    {"id": "MUT-SELF-BOOTSTRAPPED-REQUIRED-RULE", "base_fixture": "tests/fixtures/pass_full", "operator": "self_bootstrap_required_rule", "critical": true, "equivalent": false},
     {"id": "MUT-FORGED-PROOF", "base_fixture": "tests/fixtures/pass_full", "operator": "forge_coverage_proof", "critical": true, "equivalent": false},
     {"id": "MUT-UNPROVED-EXCLUSION", "base_fixture": "tests/fixtures/pass_full", "operator": "remove_exclusion_evidence", "critical": true, "equivalent": false},
     {"id": "MUT-HARD-TRIGGER-DOWNGRADE", "base_fixture": "tests/fixtures/pass_full", "operator": "hard_trigger_downgrade", "critical": true, "equivalent": false},

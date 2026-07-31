@@ -5,6 +5,10 @@ import sys
 from pathlib import Path
 
 from lib.machine_artifacts import load_json, unique_ids
+from lib.semantic_rules.grounded_targets import (
+    case_grounded_target_ids,
+    derive_required_targets,
+)
 
 
 EXTERNAL_NON_NEGATIVE_FIELDS = {
@@ -40,18 +44,18 @@ def validate(test_dir: Path) -> list[str]:
         1 for case_id in selected if case_results.get(case_id, {}).get("status") in {"passed", "failed"}
     )
 
+    grounded_targets = derive_required_targets(policy, errors)
     target_sets: dict[str, set[str]] = {}
     for case_id, case in selected.items():
-        targets = {f"obligation:{value}" for value in case.get("obligation_ids", [])}
-        targets.update(f"interaction:{value}" for value in case.get("interaction_ids", []))
-        targets.update(f"decision_rule:{value}" for value in case.get("decision_rule_ids", []))
-        target_sets[case_id] = targets
+        target_sets[case_id] = case_grounded_target_ids(
+            case, grounded_targets, errors
+        )
     valueless = 0
     for case_id, targets in target_sets.items():
         other_targets = set().union(
             *(other for other_id, other in target_sets.items() if other_id != case_id)
         ) if len(target_sets) > 1 else set()
-        if not (targets - other_targets) and not str(selected[case_id].get("redundancy_reason", "")).strip():
+        if not (targets - other_targets):
             valueless += 1
 
     derived_counts = {

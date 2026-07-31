@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "coverage_obligations": [
+    {
+      "id": "OBL-PAYMENT-ERROR-CONTRACT",
+      "type": "contract",
+      "impact_ids": ["IMP-SHARED-PAYMENT-HANDLER"],
+      "required": true,
+      "risk": "high",
+      "coverage_mode": "any_impact",
+      "reason": "多个支付入口共享同一错误码处理器，只需代表性合同覆盖",
+      "evidence_refs": ["analysis://IMP-SHARED-PAYMENT-HANDLER/error-contract"]
+    }
+  ],
+  "combination_model": {
+    "decision_rules": [
+      {
+        "id": "RULE-PAYMENT-ROUTE-A",
+        "required": true,
+        "target_id": "obligation:OBL-PAYMENT-ERROR-CONTRACT",
+        "evidence_refs": ["analysis://IMP-SHARED-PAYMENT-HANDLER/route-a"]
+      },
+      {
+        "id": "RULE-PAYMENT-ROUTE-B",
+        "required": true,
+        "target_id": "obligation:OBL-PAYMENT-ERROR-CONTRACT",
+        "evidence_refs": ["analysis://IMP-SHARED-PAYMENT-HANDLER/route-b"]
+      }
+    ]
+  },
+  "candidate_cases": [
+    {
+      "id": "PAYMENT-ROUTE-A",
+      "fingerprint": "POST:/payment/route-a:same-error",
+      "obligation_ids": ["OBL-PAYMENT-ERROR-CONTRACT"],
+      "impact_ids": ["IMP-SHARED-PAYMENT-HANDLER"],
+      "interaction_ids": [],
+      "decision_rule_ids": ["RULE-PAYMENT-ROUTE-A"],
+      "selected": true,
+      "redundancy_reason": "该用例拥有唯一 rule ID"
+    },
+    {
+      "id": "PAYMENT-ROUTE-B",
+      "fingerprint": "POST:/payment/route-b:same-error",
+      "obligation_ids": ["OBL-PAYMENT-ERROR-CONTRACT"],
+      "impact_ids": ["IMP-SHARED-PAYMENT-HANDLER"],
+      "interaction_ids": [],
+      "decision_rule_ids": ["RULE-PAYMENT-ROUTE-B"],
+      "selected": true,
+      "redundancy_reason": "该用例拥有唯一 rule ID"
+    }
+  ],
+  "excluded_cases": []
+}

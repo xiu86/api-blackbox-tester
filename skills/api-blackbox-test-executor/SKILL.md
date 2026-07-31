@@ -36,7 +36,7 @@ tests/【需求】_YYYYMMDD/执行记录.md  # 可选生成视图
 
 出现以下任一情况时，当前范围立即失效：`runtime_impact` 指向计划外节点或传播边、实际副作用超出计划、原 excluded 候选被证实可达、required 候选的圈层或可观察影响与事实不符、未声明依赖或消费方出现。executor 记录扩圈事件并停止用旧范围下结论，回到 planner/reviewer 生成 `scope_version + 1`；新版本重新完成候选处置、搜索前沿闭合、策略选择和评审后，才能继续执行。实际观察完全落在计划图内时只补充证据，不机械扩圈。
 
-每个必测交互和决策规则的 `interaction_results` 必须引用实际选中且通过的 supporting case，不能用未选、失败或不存在的用例伪造覆盖。`efficiency_metrics` 必须记录候选/选中/执行/基线用例数、无价值选中数、缩减率、耗时、Token、模型与 HTTP/gRPC/DB/MCP 调用、重试、扩圈和人工分钟；可由事实推导的计数必须一致，发布通过时无价值选中用例必须为 0。
+每个必测覆盖义务的结果必须引用实际选中且通过的 supporting case，并逐个支撑该义务派生出的落地目标；`each_impact` 不能用某一个 impact 的通过用例替代其他 impact。每个必测交互和决策规则的 `interaction_results` 也必须引用实际选中且通过的 supporting case，不能用未选、失败或不存在的用例伪造覆盖。`efficiency_metrics.valueless_selected_cases` 只按落地目标复算，不能把 rule/interaction ID 或冗余理由算作价值；发布通过时必须为 0。
 
 运行时出现计划外副作用、新依赖、等价类不一致、内圈失败可能沿传播边扩散或低置信度影响被证实时，必须触发自适应扩圈：沿相关影响边扩一圈，记录 `expansion_events`，回到 planner/reviewer 更新影响图和策略，并递增 `scope_version`。范围变化后不得继续用旧执行证据作为新范围结论；扩圈不是把所有外圈节点一次性加入执行，而是从新事实关联的前沿继续发现与处置。
 

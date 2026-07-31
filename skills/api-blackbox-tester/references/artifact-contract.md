@@ -5,7 +5,7 @@
 同一测试目录只有三份门禁事实源：
 
 - `代码影响分析.json`：`analysis_baseline`、八类发现平面、`impact_candidates`、Change Atom、影响节点、传播边、`frontier_closure`、`reconciliation`、R0-R4 和未解决影响。
-- `测试策略.json`：T0-T4、硬触发器、覆盖义务、正常/边界/异常/权限类别、约束驱动的风险交互组、候选用例、`coverage_proof`、停止条件和 `review_state`。
+- `测试策略.json`（Schema 3）：T0-T4、硬触发器、带 `coverage_mode` 的覆盖义务、派生落地目标、绑定 `target_id` 的决策规则、带 `impact_ids` 的候选用例、`coverage_proof`、停止条件和 `review_state.frozen_target_ids`。
 - `执行证据.json`：用例结果、独立请求证据、活动 `exit_code/status`、断言、DB 校验、`category_results`、`interaction_results`、`efficiency_metrics`、测试活动状态和发布决定。
 
 三份 JSON 必须使用相同 `scope_version`。`测试方案.md`、`测试用例评审.md`、`执行记录.md`、`测试报告.md` 只能由机器事实生成；Markdown 不参与 Contract、Semantic、Review、Release 门禁决策。
@@ -22,8 +22,9 @@
 - 变更基线完整映射 Change Atom；八类发现平面完成或有证据地不适用。
 - 候选影响全部处置，关键搜索前沿闭合，`reconciliation.unmerged_candidate_ids` 为空。
 - `required_test_ring = max(confirmed_max_ring, mandatory_search_ring)`，并与策略圈层一致。
-- 每个必测影响节点映射覆盖义务，每个必测义务由选中用例覆盖。
-- 每个选中用例有独有覆盖或明确冗余理由；未选用例有排除原因。
+- 每个必测影响节点映射覆盖义务；`any_impact` 每个义务派生一个目标，`each_impact` 每个关联 impact 派生一个目标。
+- 每个选中用例必须有独有落地目标；rule/interaction ID、fingerprint 和冗余理由不得创造价值。未选用例必须有排除原因。
+- required decision rule 必须一对一绑定已有落地目标，承载 rule 的用例必须同时覆盖该目标。
 - 禁止接口级全局 pairwise；只在有风险依据的约束驱动风险交互组内使用组合策略。
 - 必测有效交互覆盖率和必测决策规则覆盖率均为 100%，`coverage_proof` 可复算。
 - 正常、边界、异常、权限四类必须同时存在于策略和执行事实中，不能同步删除后自证完整。
@@ -35,7 +36,7 @@
 - 本地执行事实的证据引用是规范逻辑 ID：`request://<case_id>/...`、`assertion://<assertion_id>`、`db-check://<db_check_id>`、`activity://<activity_id>`。门禁校验 scheme 与实体 ID 的绑定关系，不把字符串本身宣称为外部防伪证明。
 - 活动 `exit_code != 0` 时不得自报 `passed`。
 - 写接口必须有通过的 DB 或副作用校验。
-- 通过的覆盖义务、交互目标和类别结果必须由选中且通过的用例支撑。
+- 通过的每个落地目标、覆盖义务、交互目标和类别结果必须由选中且通过的用例支撑。
 - 运行时新影响必须扩圈并递增 `scope_version`。
 
 ## 隔离评审

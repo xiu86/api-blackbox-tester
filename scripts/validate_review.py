@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from lib.machine_artifacts import load_json
+from lib.semantic_rules.grounded_targets import derive_required_targets
 
 
 REQUIRED_ROLES = {"evidence_auditor", "claim_falsifier", "independent_judge"}
@@ -127,6 +128,42 @@ def validate(test_dir: Path) -> list[str]:
             errors.append(
                 "[REVIEW-CONVERGENCE] 冻结后的必测覆盖义务不得删除: "
                 f"{sorted(removed_after_freeze)}"
+            )
+
+        frozen_target_values = convergence.get("frozen_target_ids", [])
+        frozen_target_ids = {
+            str(value)
+            for value in frozen_target_values
+            if isinstance(value, str) and value
+        }
+        if (
+            not isinstance(frozen_target_values, list)
+            or not frozen_target_values
+            or len(frozen_target_ids) != len(frozen_target_values)
+        ):
+            errors.append(
+                "[REVIEW-CONVERGENCE] frozen_target_ids 必须是非空且唯一的 ID 列表"
+            )
+        frozen_policy = {
+            "coverage_obligations": [
+                item
+                for item in policy.get("coverage_obligations", [])
+                if isinstance(item, dict)
+                and str(item.get("id", "")) in frozen_obligation_ids
+            ]
+        }
+        target_errors: list[str] = []
+        expected_frozen_targets = set(
+            derive_required_targets(frozen_policy, target_errors)
+        )
+        errors.extend(
+            f"[REVIEW-CONVERGENCE] {error}" for error in target_errors
+        )
+        if frozen_target_ids != expected_frozen_targets:
+            errors.append(
+                "[REVIEW-CONVERGENCE] frozen_target_ids 与当前落地目标集合不一致: "
+                f"expected={sorted(expected_frozen_targets)} "
+                f"actual={sorted(frozen_target_ids)}"
             )
 
         critical_ids: set[str] = set()

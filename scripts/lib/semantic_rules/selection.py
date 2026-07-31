@@ -6,6 +6,10 @@ from collections import Counter
 from pathlib import Path
 
 from lib.machine_artifacts import load_json, unique_ids
+from lib.semantic_rules.grounded_targets import (
+    case_grounded_target_ids,
+    derive_required_targets,
+)
 
 
 def validate(test_dir: Path) -> list[str]:
@@ -15,7 +19,7 @@ def validate(test_dir: Path) -> list[str]:
         return errors
     obligations = unique_ids(policy.get("coverage_obligations"), "coverage_obligations", errors)
     cases = unique_ids(policy.get("candidate_cases"), "candidate_cases", errors)
-    required = {item_id for item_id, item in obligations.items() if item.get("required") is True}
+    required_targets = derive_required_targets(policy, errors)
     selected = {case_id: case for case_id, case in cases.items() if case.get("selected") is True}
 
     selected_coverage: dict[str, set[str]] = {}
@@ -24,24 +28,18 @@ def validate(test_dir: Path) -> list[str]:
         unknown = obligation_ids - set(obligations)
         for obligation_id in sorted(unknown):
             errors.append(f"用例引用未知覆盖义务: {case_id} {obligation_id}")
-        required_targets = {f"obligation:{value}" for value in obligation_ids & required}
-        required_targets.update(f"interaction:{value}" for value in case.get("interaction_ids", []))
-        required_targets.update(f"decision_rule:{value}" for value in case.get("decision_rule_ids", []))
-        selected_coverage[case_id] = required_targets
+        selected_coverage[case_id] = case_grounded_target_ids(
+            case, required_targets, errors
+        )
 
-    covered = {
-        value.removeprefix("obligation:")
-        for targets in selected_coverage.values()
-        for value in targets
-        if value.startswith("obligation:")
-    }
-    for obligation_id in sorted(required - covered):
-        errors.append(f"必测覆盖义务未被选中用例覆盖: {obligation_id}")
+    covered = set().union(*selected_coverage.values()) if selected_coverage else set()
+    for target_id in sorted(set(required_targets) - covered):
+        errors.append(f"必测落地目标未被选中用例覆盖: {target_id}")
 
-    for case_id, obligation_ids in selected_coverage.items():
+    for case_id, target_ids in selected_coverage.items():
         others = set().union(*(value for other_id, value in selected_coverage.items() if other_id != case_id)) if len(selected_coverage) > 1 else set()
-        if not (obligation_ids - others) and not str(selected[case_id].get("redundancy_reason", "")).strip():
-            errors.append(f"选中用例没有独有覆盖且缺少冗余理由: {case_id}")
+        if not (target_ids - others):
+            errors.append(f"选中用例没有独有落地目标: {case_id}")
 
     fingerprints = Counter(str(case.get("fingerprint", "")).strip() for case in selected.values())
     for case_id, case in selected.items():
